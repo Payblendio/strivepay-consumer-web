@@ -9,6 +9,7 @@ dist/
 *.log
 .DS_Store
 coverage/
+!public/marketing/coverage/
 tmp/
 debug.log
 art/

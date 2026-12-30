@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Imported static marketing scripts include the bundled GSAP distribution.
+    "public/marketing/**",
   ]),
 ]);
 

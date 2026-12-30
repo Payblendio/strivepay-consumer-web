@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "marketing:import": "node scripts/import-marketing-site.mjs",
     "api:types": "openapi-typescript ../consumer-api/docs/openapi.json -o src/generated/api-schema.d.ts"
   },
   "dependencies": {
