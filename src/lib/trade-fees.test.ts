@@ -2,6 +2,10 @@ import {describe,expect,it} from "vitest";
 import {formatFeeAmount,tradeFeeSummary} from "./trade-fees";
 
 describe("tradeFeeSummary",()=>{
+  it("formats padded fees consistently even when their unit is unreported",()=>{
+    expect(formatFeeAmount({key:"fee",label:"Fee",amount:"75.000000000000000000",asset:""})).toBe("75 (unit not reported)");
+    expect(formatFeeAmount({key:"fee",label:"Fee",amount:"0.000000000000000001",asset:"ETH"})).toBe("0.000000000000000001 ETH");
+  });
   it("uses an explicitly declared inclusive fee contract without double counting",()=>{
     // This relationship must be explicit; generic provider fee fields cannot establish it.
     const summary=tradeFeeSummary({

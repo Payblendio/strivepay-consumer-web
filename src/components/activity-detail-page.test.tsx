@@ -38,6 +38,21 @@ beforeEach(()=>{mocks.refresh.mockReset();mocks.receipt.mockReset();mocks.show.m
 afterEach(cleanup);
 
 describe("activity detail settlement language",()=>{
+  it("formats padded API amount, fee and rate strings without losing meaningful digits",()=>{
+    const {container}=render(<ActivityDetailPage trade={{...pending,direction:"FIAT_TO_CRYPTO",sourceAsset:"NGN",sourceAmount:"15000.000000000000000000",destinationAsset:"USDT",quotedDestinationAmount:"9.857638000000000000",merchantFeeAmount:"75.000000000000000000",merchantFeeCurrency:"NGN",exchangeRate:"0.000657000000000000"}} timeline={[]} available/>);
+    expect(screen.getByText("15,000 NGN")).toBeInTheDocument();
+    expect(screen.getByText("9.857638 USDT")).toBeInTheDocument();
+    expect(screen.getByText("75 NGN")).toBeInTheDocument();
+    expect(screen.getByText("1 NGN = 0.000657 USDT")).toBeInTheDocument();
+    expect(container.textContent).not.toContain(".000000000000000000");
+    expect(container.textContent).not.toContain("9.857638000000000000");
+  });
+  it("retains tiny crypto and exact rates beyond JavaScript integer precision",()=>{
+    render(<ActivityDetailPage trade={{...pending,sourceAsset:"NGN",sourceAmount:"9007199254740993.000000010000000000",destinationAsset:"ETH",quotedDestinationAmount:"0.000000000000000001",exchangeRate:"9007199254740993.123456789123456789"}} timeline={[]} available/>);
+    expect(screen.getByText("9,007,199,254,740,993.00000001 NGN")).toBeInTheDocument();
+    expect(screen.getByText("0.000000000000000001 ETH")).toBeInTheDocument();
+    expect(screen.getByText("1 NGN = 9,007,199,254,740,993.123456789123456789 ETH")).toBeInTheDocument();
+  });
   it("shows a bank-debit request without fabricated crypto or received money",()=>{
     render(<ActivityDetailPage trade={{id:"debit",direction:"BANK_DEBIT",activityKind:"BANK_DEBIT",status:"ACKNOWLEDGED",createdAt:"2026-12-31",sourceAsset:"USD",sourceAmount:"9007199254740993.01",fundingBankName:"Example bank",fundingAccountMask:"****1234",note:"Funding is pending bank confirmation.",destinationAmountBasis:"UNKNOWN"}} timeline={[]} available/>);
     expect(screen.getByText("Bank funding details")).toBeInTheDocument();expect(screen.getByText("Requested",{selector:"dt"})).toBeInTheDocument();expect(screen.getByText("9,007,199,254,740,993.01 USD")).toBeInTheDocument();expect(screen.getByText("Example bank")).toBeInTheDocument();

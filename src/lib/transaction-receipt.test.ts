@@ -63,6 +63,13 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 function rows() { return exported.tables[0].body as string[][]; }
 
 describe("transaction receipt export", () => {
+  it("formats padded monetary strings and rates consistently with the dashboard",async()=>{
+    await downloadTransactionReceipt({...completed,sourceAsset:"NGN",sourceAmount:"15000.000000000000000000",destinationAsset:"USDT",deliveredAmount:"9.857638000000000000",quotedDestinationAmount:"9.857638000000000000",merchantFeeAmount:"75.000000000000000000",merchantFeeCurrency:"NGN",exchangeRate:"0.000657000000000000"});
+    expect(rows()).toContainEqual(["Sent","15,000 NGN"]);
+    expect(rows()).toContainEqual(["Received","9.857638 USDT"]);
+    expect(rows()).toContainEqual(["StrivePay fee","75 NGN"]);
+    expect(rows()).toContainEqual(["Exchange rate","1 NGN = 0.000657 USDT"]);
+  });
   it("exports a bank request receipt with exact requested amount and no fictional destination",async()=>{
     await downloadTransactionReceipt({...completed,direction:"BANK_DEBIT",sourceAsset:"USD",sourceAmount:"9007199254740993.01",destinationAsset:undefined,deliveredAmount:undefined,quotedDestinationAmount:undefined,destinationAmountBasis:"UNKNOWN",fundingBankName:"Example bank",fundingAccountMask:"****1234"});
     expect(rows()).toContainEqual(["Type","Bank funding request"]);expect(rows()).toContainEqual(["Requested","9,007,199,254,740,993.01 USD"]);expect(rows()).toContainEqual(["Settlement","Not yet reported"]);expect(rows().some(([label])=>label==="Received")).toBe(false);

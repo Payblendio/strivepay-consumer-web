@@ -70,6 +70,17 @@ describe("dashboard route copy",()=>{
     expect(formatTradeAmount("1e-18","ETH")).toBe("0.000000000000000001 ETH");
     expect(formatTradeAmount(null,"EUR")).toBe("—");expect(formatTradeAmount("unknown","EUR")).toBe("Not reported");
   });
+  it.each([
+    ["15000.000000000000000000","NGN","15,000 NGN"],
+    ["75.000000000000000000","NGN","75 NGN"],
+    ["9.857638000000000000","USDT","9.857638 USDT"],
+    ["14895.448500000000000000","NGN","14,895.4485 NGN"],
+    ["0.000000000000000000","USDT","0 USDT"],
+    ["-0.000000000000000000","NGN","0 NGN"],
+    ["-15000.010000000000000000","NGN","-15,000.01 NGN"],
+  ])("removes padding while preserving the exact amount %s",(amount,asset,expected)=>{
+    expect(formatTradeAmount(amount,asset)).toBe(expected);
+  });
   it("does not report bridge crypto as a fiat payment or guess conversion fee units",()=>{
     const trade=tradesFromConversions([{id:"bridge",status:"PROCESSING",direction:"CRYPTO_TO_FIAT",createdAt:"2026-12-31",sourceAsset:"BTC",grossSourceAmount:"0.1",destinationAsset:"EUR",netDestinationAmount:"100",quotedDestinationAmount:"101",bridgeAsset:"USDT",amountBasis:"UNKNOWN",customerFeeAmount:"1",customerFeeCurrency:"USDT",withdrawalFeeAmount:"2",withdrawalFeeCurrency:"USDT",reviewRequired:true}])[0];
     expect(receivedAmount(trade)).toBeNull();expect(trade.quotedDestinationAmount).toBeUndefined();expect(trade.merchantFeeCurrency).toBe("USDT");expect(trade.reviewRequired).toBe(true);expect(trade.fees?.[0].assetCode).toBe("USDT");

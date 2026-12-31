@@ -198,7 +198,7 @@ export function ActivityDetailPage({
     {hasPricing?<DetailSection kicker="Pricing" title="Fees and rate" titleId="activity-pricing-title">
       <dl className="activity-facts">
         {fees.map(fee=><Fact key={fee.key} label={fee.label}>{fee.value}</Fact>)}
-        {exchangeRate?<Fact label={receivedAmount(trade)!=null?"Exchange rate":"Quoted exchange rate"}>1 {trade.sourceAsset} = {exchangeRate} {trade.destinationAsset}</Fact>:null}
+        {exchangeRate?<Fact label={receivedAmount(trade)!=null?"Exchange rate":"Quoted exchange rate"}>1 {trade.sourceAsset} = {formatTradeAmount(exchangeRate)} {trade.destinationAsset}</Fact>:null}
       </dl>
     </DetailSection>:null}
 

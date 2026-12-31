@@ -43,7 +43,7 @@ function receiptRows(trade:TradeItem,timeline:TimelineEvent[]):ReceiptRow[]{
   if(fees.total&&fees.lines.length>1)push(rows,fees.total.label,formatFeeAmount(fees.total));
   if(!fees.total&&fees.lines.length)push(rows,"Total fees","Not confirmed");
   if(trade.reviewRequired)push(rows,"Review","Requires review");
-  if(exchangeRate)push(rows,received!=null?"Exchange rate":"Quoted exchange rate",`1 ${trade.sourceAsset} = ${exchangeRate} ${trade.destinationAsset}`);
+  if(exchangeRate)push(rows,received!=null?"Exchange rate":"Quoted exchange rate",`1 ${trade.sourceAsset} = ${formatTradeAmount(exchangeRate)} ${trade.destinationAsset}`);
   push(rows,"Network",network||undefined);
   if(trade.bridgeAsset)push(rows,"Bridge",`${trade.bridgeAsset}${trade.bridgeNetwork?` · ${trade.bridgeNetwork.replaceAll("_"," ")}`:""}`);
   push(rows,"Beneficiary",trade.beneficiaryName||trade.beneficiaryAccountName||trade.payoutAccountName||undefined);
