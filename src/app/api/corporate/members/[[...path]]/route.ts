@@ -3,6 +3,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {backend,responseBody} from "@/lib/backend";
 import {secureCookies} from "@/lib/cookie-secure";
 import {hasValidRequestOrigin} from "@/lib/request-origin";
+import {ACCOUNT_SCOPE_COOKIE,ACCOUNT_SCOPE_HEADER,BUSINESS_ORGANIZATION_COOKIE,BUSINESS_ORGANIZATION_HEADER,parseBusinessOrganization} from "@/lib/account-scope";
 
 const ACCESS="sp_access";
 const REFRESH="sp_refresh";
@@ -13,6 +14,10 @@ function clientHeaders(request:NextRequest,extra:Record<string,string>={}){
   if(agent)headers["User-Agent"]=agent;
   const forwarded=request.headers.get("x-forwarded-for")||request.headers.get("x-real-ip");
   if(forwarded)headers["X-Forwarded-For"]=forwarded;
+  const scope=request.headers.get(ACCOUNT_SCOPE_HEADER);
+  const organization=request.headers.get(BUSINESS_ORGANIZATION_HEADER);
+  if(scope!==null)headers[ACCOUNT_SCOPE_HEADER]=scope;
+  if(organization!==null)headers[BUSINESS_ORGANIZATION_HEADER]=organization;
   return headers;
 }
 
@@ -53,11 +58,39 @@ async function handle(request:NextRequest,path:string[]){
   }
 
   if(route==="accept"){
+    delete headers[ACCOUNT_SCOPE_HEADER];delete headers[BUSINESS_ORGANIZATION_HEADER];
+    // Existing recipients must finish their normal sign-in/MFA. Invitation tokens
+    // never replace an existing account's password or authentication session.
+    const existingAccess=jar.get(ACCESS)?.value;
+    if(existingAccess)headers.Authorization=`Bearer ${existingAccess}`;
     const upstream=await backend("/v1/corporate/members/accept",{method:"POST",headers,body});
     const data=await responseBody(upstream);
-    const response=NextResponse.json(upstream.ok?(data??{}):data??{},{status:upstream.status===204?200:upstream.status});
-    if(upstream.ok&&data&&typeof data==="object"){
-      const tokens=data as {accessToken?:string;refreshToken?:string;accessExpiresAt?:string;refreshExpiresAt?:string};
+    const tokens=data&&typeof data==="object"?data as {accessToken?:string;refreshToken?:string;accessExpiresAt?:string;refreshExpiresAt?:string}:null;
+    const joinedOrganization=upstream.ok&&data&&typeof data==="object"&&"organizationId" in data?parseBusinessOrganization(String(data.organizationId)):null;
+    let workspaceSignInRequired=false;
+    if(upstream.ok){
+      workspaceSignInRequired=!joinedOrganization;
+      if(joinedOrganization&&!tokens?.accessToken){
+        // A membership grant never expands the authority of a company-bound SSO
+        // session. Only select a workspace the preserved session can actually use.
+        try{
+          const discovery=await backend("/v1/corporate/workspaces",{headers:{Accept:"application/json",Authorization:`Bearer ${existingAccess}`}});
+          const context=await responseBody(discovery) as {boundOrganizationId?:string|null;workspaces?:Array<{organizationId?:string}>}|null;
+          workspaceSignInRequired=!discovery.ok||!Array.isArray(context?.workspaces)
+            ||!context.workspaces.some(workspace=>workspace.organizationId===joinedOrganization)
+            ||(context.boundOrganizationId!=null&&context.boundOrganizationId!==joinedOrganization);
+        }catch{workspaceSignInRequired=true;}
+      }
+    }
+    const publicData=upstream.ok&&data&&typeof data==="object"?{...Object.fromEntries(Object.entries(data).filter(([key])=>!["accessToken","refreshToken","accessExpiresAt","refreshExpiresAt"].includes(key))),...(workspaceSignInRequired?{workspaceSignInRequired:true}:{})}:data;
+    const response=NextResponse.json(publicData??{},{status:upstream.status===204?200:upstream.status});
+    response.headers.set("Cache-Control","no-store");
+    if(upstream.ok&&!workspaceSignInRequired&&joinedOrganization){
+      response.cookies.set(ACCOUNT_SCOPE_COOKIE,"BUSINESS",{httpOnly:false,secure:secureCookies(),sameSite:"lax",path:"/",maxAge:2592000});
+      response.cookies.set(BUSINESS_ORGANIZATION_COOKIE,joinedOrganization,{httpOnly:false,secure:secureCookies(),sameSite:"lax",path:"/",maxAge:2592000});
+      response.cookies.set("sp_verification_session","",{expires:new Date(0),path:"/api"});
+    }
+    if(upstream.ok&&tokens){
       if(tokens.accessToken&&tokens.refreshToken){
         response.cookies.set(ACCESS,tokens.accessToken,{httpOnly:true,secure:secureCookies(),sameSite:"lax",path:"/",expires:tokens.accessExpiresAt?new Date(tokens.accessExpiresAt):undefined});
         response.cookies.set(REFRESH,tokens.refreshToken,{httpOnly:true,secure:secureCookies(),sameSite:"lax",path:"/api/auth",expires:tokens.refreshExpiresAt?new Date(tokens.refreshExpiresAt):undefined});
@@ -70,7 +103,7 @@ async function handle(request:NextRequest,path:string[]){
     const token=request.nextUrl.searchParams.get("token")??"";
     const upstream=await backend(`/v1/corporate/members/invitations/preview?token=${encodeURIComponent(token)}`,{method:"GET",headers});
     const data=await responseBody(upstream);
-    return NextResponse.json(data??{},{status:upstream.status});
+    return NextResponse.json(data??{},{status:upstream.status,headers:{"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
   }
 
   const token=jar.get(ACCESS)?.value;

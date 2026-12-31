@@ -1,8 +1,6 @@
-import {defaultRouteToken} from "@/lib/asset-catalog";
-
 export type ReadyPreference={fiatCurrency:string;token:string;network:string;routeType?:"NATIVE"|"COMPOSITE"|"STABLECOIN";address?:string|null};
 export type ReadyFunding={currency?:string;accountMask?:string|null;accountNumber?:string|null;bankName?:string|null;bankCode?:string|null;routingMask?:string|null;routingNumber?:string|null;accountName?:string|null;status?:string;id?:string};
-export type ReadyPayout={currency?:string;accountName?:string;accountMask?:string};
+export type ReadyPayout={currency?:string;accountName?:string;accountMask?:string;status?:string};
 export type ReadyLane={kicker:string;title:string;line:string;from:string;to:string;fiat:string;token:string};
 
 export function titleCase(value:string){return value.replaceAll("_"," ").toLowerCase().replace(/\b\w/g,letter=>letter.toUpperCase());}
@@ -12,7 +10,8 @@ function tokenLabel(code?:string|null){return code?code.replace("_","."):"crypto
 function accountLabel(name?:string|null,mask?:string|null){return [name?.trim(),mask?.trim()].filter(Boolean).join(" · ")||"your payout account";}
 function payInLabel(account:ReadyFunding|null){return account?.accountMask||account?.accountNumber||account?.bankName||"your pay-in account";}
 
-export function buyLane(preference:ReadyPreference|null,funding:ReadyFunding|null):ReadyLane{
+export function buyLane(preference:ReadyPreference|null,funding:ReadyFunding|null):ReadyLane|null{
+  if(!preference?.token||!preference.network||!preference.address||!preference.fiatCurrency||!funding||funding.currency!==preference.fiatCurrency||!funding.status||!isAccountReady(funding.status))return null;
   const fiat=preference?.fiatCurrency||funding?.currency||"fiat";
   const token=tokenLabel(preference?.token);
   const network=networkLabel(preference?.network);
@@ -23,11 +22,12 @@ export function buyLane(preference:ReadyPreference|null,funding:ReadyFunding|nul
     line:`Send ${fiat} to your pay-in account. ${token} arrives on ${network}.`,
     from:`Pay-in · ${payInLabel(funding)}`,
     to:wallet?`Wallet · ${wallet}`:"Your wallet",
-    fiat,token:preference?.token||defaultRouteToken(),
+    fiat,token:preference.token,
   };
 }
 
-export function sellLane(preference:ReadyPreference|null,payout:ReadyPayout|null):ReadyLane{
+export function sellLane(preference:ReadyPreference|null,payout:ReadyPayout|null):ReadyLane|null{
+  if(!preference?.token||!preference.network||!payout?.currency||!payout.accountName||!payout.status||!isAccountReady(payout.status))return null;
   const token=tokenLabel(preference?.token);
   const fiat=payout?.currency||preference?.fiatCurrency||"fiat";
   const wallet=shortenAddress(preference?.address);
@@ -37,6 +37,7 @@ export function sellLane(preference:ReadyPreference|null,payout:ReadyPayout|null
     line:`Send ${token}. ${fiat} settles to your payout account.`,
     from:wallet?`Wallet · ${wallet}`:"Your wallet",
     to:accountLabel(payout?.accountName,payout?.accountMask),
-    fiat,token:preference?.token||defaultRouteToken(),
+    fiat,token:preference.token,
   };
 }
+import {isAccountReady} from "./account-readiness";

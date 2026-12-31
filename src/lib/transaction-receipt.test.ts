@@ -63,6 +63,10 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 function rows() { return exported.tables[0].body as string[][]; }
 
 describe("transaction receipt export", () => {
+  it("exports a bank request receipt with exact requested amount and no fictional destination",async()=>{
+    await downloadTransactionReceipt({...completed,direction:"BANK_DEBIT",sourceAsset:"USD",sourceAmount:"9007199254740993.01",destinationAsset:undefined,deliveredAmount:undefined,quotedDestinationAmount:undefined,destinationAmountBasis:"UNKNOWN",fundingBankName:"Example bank",fundingAccountMask:"****1234"});
+    expect(rows()).toContainEqual(["Type","Bank funding request"]);expect(rows()).toContainEqual(["Requested","9,007,199,254,740,993.01 USD"]);expect(rows()).toContainEqual(["Settlement","Not yet reported"]);expect(rows().some(([label])=>label==="Received")).toBe(false);
+  });
   it("generates an actual PDF with a watermark and separate quoted and received amounts", async () => {
     await downloadTransactionReceipt(completed);
     const doc = exported.documents[0];
@@ -71,7 +75,13 @@ describe("transaction receipt export", () => {
     expect(exported.names).toEqual(["strivepay-receipt-2026-09-01-11111111.pdf"]);
     expect(rows()).toContainEqual(["Received", "98 USDC"]);
     expect(rows()).toContainEqual(["Quoted", "99 USDC"]);
-    expect(rows()).toContainEqual(["Exchange rate", "1 EUR = 0.98 USDC"]);
+    expect(rows().some(([label])=>label==="Exchange rate")).toBe(false);
+  });
+  it("keeps an already-included NGN rounding explanation separate from charged fees",async()=>{
+    await downloadTransactionReceipt({...completed,merchantFeeAmount:"1.24",merchantFeeCurrency:"NGN",providerFeeAmount:null,totalFeeAmount:null,feeAdjustmentNote:"0.005 NGN rounding adjustment already included in StrivePay fee",feeModel:"UNKNOWN"});
+    expect(rows()).toContainEqual(["StrivePay fee","1.24 NGN"]);
+    expect(rows()).toContainEqual(["Fee rounding","0.005 NGN rounding adjustment already included in StrivePay fee"]);
+    expect(rows()).toContainEqual(["Total fees","Not confirmed"]);
   });
 
   it("does not present an undelivered quote or a pending event as settled money", async () => {
@@ -117,6 +127,7 @@ describe("transaction receipt export", () => {
       deliveredAmount: "100",
       quotedDestinationAmount: "100",
       merchantFeeAmount: "1",
+      merchantFeeCurrency:"EUR",
       feeCurrency: "EUR",
       payoutAccountName: "Primary EUR account",
       payoutAccountMask: "****1332",
@@ -129,7 +140,8 @@ describe("transaction receipt export", () => {
     expect(rows()).toContainEqual(["Network", "BITCOIN"]);
     expect(rows()).toContainEqual(["Beneficiary", "Primary EUR account"]);
     expect(rows()).toContainEqual(["Account details", "****1332"]);
-    expect(rows()).toContainEqual(["Total fees", "1 EUR"]);
+    expect(rows()).toContainEqual(["StrivePay fee", "1 EUR"]);
+    expect(rows()).toContainEqual(["Total fees","Not confirmed"]);
     expect(rows().some(([label]) => label === "Quoted")).toBe(false);
     expect(exported.documents[0].getNumberOfPages()).toBeGreaterThan(1);
     expect(exported.documents[0].output()).toMatch(/^%PDF-/);

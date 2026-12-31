@@ -68,11 +68,11 @@ export function removeMember(personId:string){
 
 export async function acceptInvitation(body:{
   token:string;
-  givenName:string;
-  familyName:string;
-  country:string;
+  givenName?:string;
+  familyName?:string;
+  country?:string;
   phone?:string;
-  password:string;
+  password?:string;
 }){
   const response=await fetch("/api/corporate/members/accept",{
     method:"POST",
@@ -87,6 +87,7 @@ export async function acceptInvitation(body:{
     memberId:string;
     role:string;
     onboardingStatus:string;
+    workspaceSignInRequired?:boolean;
   };
 }
 
@@ -95,6 +96,7 @@ export type InvitationPreview={
   email:string;
   role:InviteRole|string;
   expiresAt:string;
+  existingAccount:boolean;
 };
 
 export async function previewInvitation(token:string){

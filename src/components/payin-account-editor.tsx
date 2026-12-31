@@ -55,13 +55,11 @@ export function PayInAccountEditor({customer}:{customer:DashboardCustomer}){
     if(!coverage)throw new Error("Pay-in currencies could not be loaded.");
     const saved=preferences[0]??null;
     const owned=new Set(accounts.map(item=>(item.currency||"").toUpperCase()).filter(Boolean));
-    const native=await withDeadline(moneyRouteApi<FundingAccount|null>("/native-funding-account").catch(()=>null));
+    const native=residenceAllowsCurrency(customer.country,"NGN")?await withDeadline(moneyRouteApi<FundingAccount|null>("/native-funding-account")):null;
     if(native)owned.add("NGN");
     if(cancelled)return;
     const names=new Map((coverage?.fiatCurrencies??[]).map(item=>[item.code,item.name]));
     const fundingCodes=new Set((coverage?.fundingCurrencies??[]).map(item=>item.code.toUpperCase()));
-    // Match mobile payout catalogs: always surface NGN for eligible residence even if Bakkt coverage omits it.
-    if(residenceAllowsCurrency(customer.country,"NGN"))fundingCodes.add("NGN");
     const available=[...fundingCodes]
       .filter(code=>residenceAllowsCurrency(customer.country,code)&&!owned.has(code.toUpperCase()))
       .map(code=>({value:code,label:names.get(code)??FIAT_NAME[code]??code,detail:code==="USD"?"Reusable US deposit account":code==="NGN"?"Local NGN pay-in account":"No pay-in account yet",kind:"fiat" as const}));

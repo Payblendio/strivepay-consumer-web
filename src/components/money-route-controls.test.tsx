@@ -87,6 +87,7 @@ describe("shared selector accessibility",()=>{
   it("shows country no-results, clears it on dismiss, and preserves the Italian phone region",()=>{
     const onCountryChange=vi.fn(),onChange=vi.fn();
     render(<InternationalPhoneField country="IT" value="+393518476295" onCountryChange={onCountryChange} onChange={onChange} allowedCountries={["IT","GB"]} className="compliance"/>);
+    expect(screen.queryByText("Afghanistan")).not.toBeInTheDocument();
     const residence=screen.getByRole("button",{name:"Country of residence"});
     fireEvent.click(residence);
     let dialog=screen.getByRole("dialog",{name:"Country of residence"});

@@ -4,11 +4,11 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useEffect,useId,useRef,useState} from "react";
 import {IconBuilding,IconChevronDown,IconLogout,IconSettings,IconUser} from "@tabler/icons-react";
-import {hasBusinessMembershipHint,writeBrowserAccountScope,type AccountScope} from "@/lib/account-scope";
+import {hasBusinessMembershipHint,type AccountScope} from "@/lib/account-scope";
 import {signOut} from "@/lib/customer-auth";
-import {confirmSupportLeave} from "@/lib/use-support-unload-warning";
-import {setCustomerFetchAccountScope} from "@/lib/customer-session";
+import {allowConfirmedSupportUnload,confirmSupportLeave} from "@/lib/use-support-unload-warning";
 import type {DashboardCustomer} from "@/lib/dashboard-access";
+import {reloadWorkspace} from "@/lib/workspace-navigation";
 
 type ProfileMenuProps={
   customer:DashboardCustomer;
@@ -29,13 +29,11 @@ export function DashboardProfileMenu({
   const id=useId();
   const [open,setOpen]=useState(false);
   const [signingOut,setSigningOut]=useState(false);
-  const [switching,setSwitching]=useState(false);
   const rootRef=useRef<HTMLDivElement>(null);
   const buttonRef=useRef<HTMLButtonElement>(null);
   const initials=`${customer.givenName?.[0]??"S"}${customer.familyName?.[0]??""}`.toUpperCase();
-  const canSwitch=hasBusinessMembershipHint(customer);
-  const nextScope:AccountScope=accountScope==="BUSINESS"?"PERSONAL":"BUSINESS";
-  const businessActive=accountScope==="BUSINESS"&&canSwitch;
+  const canSwitch=(customer.businessWorkspaces?.length??0)+(customer.availableContexts?.includes("PERSONAL")?1:0)>1;
+  const businessActive=accountScope==="BUSINESS"&&hasBusinessMembershipHint(customer);
   const identityPrimary=primary?.trim()||(businessActive?(customer.organizationLegalName?.trim()||"Company"):`${customer.givenName} ${customer.familyName}`.trim());
   const identitySecondary=secondary?.trim()||(businessActive?`${customer.givenName} ${customer.familyName}`.trim()+" · Company":"Personal account");
 
@@ -61,25 +59,10 @@ export function DashboardProfileMenu({
     await signOut(()=>{router.replace("/login");router.refresh();});
   }
 
-  async function switchScope(){
-    if(switching||!(await confirmSupportLeave()))return;
-    setSwitching(true);
-    try{
-      const response=await fetch("/api/account-scope",{
-        method:"POST",
-        headers:{"Content-Type":"application/json",Accept:"application/json"},
-        credentials:"same-origin",
-        body:JSON.stringify({scope:nextScope}),
-      });
-      if(!response.ok)throw new Error("Could not switch account context");
-      writeBrowserAccountScope(nextScope);
-      setCustomerFetchAccountScope(nextScope);
-      setOpen(false);
-      setSwitching(false);
-      router.refresh();
-    }catch{
-      setSwitching(false);
-    }
+  async function chooseWorkspace(){
+    if(!(await confirmSupportLeave()))return;
+    allowConfirmedSupportUnload();
+    reloadWorkspace("/workspaces?returnTo=%2Fdashboard");
   }
 
   return <div className={`dashboard-profile-menu${variant==="identity"?" identity":""}${open?" open":""}`} ref={rootRef} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setOpen(false);}}>
@@ -112,9 +95,8 @@ export function DashboardProfileMenu({
       )}
     </button>
     {open?<nav className="dashboard-profile-panel" id={id} role="menu" aria-label="Account actions">
-      {canSwitch?<button type="button" role="menuitem" disabled={switching} onClick={()=>void switchScope()}>
-        {accountScope==="BUSINESS"?<IconUser size={16}/>:<IconBuilding size={16}/>}
-        {switching?"Switching…":accountScope==="BUSINESS"?"Switch to personal":"Switch to company"}
+      {canSwitch?<button type="button" role="menuitem" onClick={()=>void chooseWorkspace()}>
+        <IconBuilding size={16}/> Choose workspace
       </button>:null}
       <Link href="/dashboard/profile" role="menuitem" onClick={()=>setOpen(false)}>
         <IconUser size={16}/> Profile

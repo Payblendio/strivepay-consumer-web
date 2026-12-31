@@ -1,5 +1,3 @@
-import {assetDecimals} from "@/lib/asset-catalog";
-
 export type BreadcrumbItem={label:string;href?:string};
 export type DashboardNavId="overview"|"buy"|"sell"|"activity"|"accounts"|"how-it-works"|"support";
 export type DashboardPageMeta={title:string;copy:string;active:DashboardNavId;index:string};
@@ -32,6 +30,10 @@ export type RampActivityItem={
   blockchainTransactionId?:string|null;
   updatedAt?:string;
   createdAt?:string;
+  settledFiatAmount?:number|string|null;
+  settledCryptoAmount?:number|string|null;
+  settlementConfirmedAt?:string|null;
+  amountBasis?:"ACTUAL"|"ESTIMATED"|"UNKNOWN";
 };
 
 export type TradeItem={
@@ -48,13 +50,24 @@ export type TradeItem={
   destinationNetwork?:string|null;
   quotedDestinationAmount?:number|string;
   deliveredAmount?:number|string|null;
+  destinationAmountBasis?:"ACTUAL"|"ESTIMATED"|"UNKNOWN";
+  reviewRequired?:boolean;
   quoteId?:string;
   destinationId?:string;
   legs?:Array<{sequence?:number;providerCode?:string;status?:string}>;
-  fees?:Array<{feeType?:string;amount?:number|string;assetCode?:string}>;
-  activityKind?:"ORDER"|"DIRECT";
+  fees?:Array<{feeType?:string;amount?:number|string|null;assetCode?:string;asset?:string;status?:string}>;
+  activityKind?:"ORDER"|"DIRECT"|"BANK_DEBIT";
+  fundingBankName?:string|null;
+  fundingAccountMask?:string|null;
+  note?:string|null;
+  feeAdjustmentNote?:string|null;
   providerFeeAmount?:number|string|null;
+  totalFeeAmount?:number|string|null;
+  reportedFeeAmount?:number|string|null;
   merchantFeeAmount?:number|string|null;
+  merchantFeeCurrency?:string|null;
+  feeModel?:"INCLUSIVE"|"ADDITIVE"|"UNKNOWN";
+  feesComplete?:boolean;
   feeCurrency?:string|null;
   exchangeRate?:number|string|null;
   blockchainHash?:string|null;
@@ -78,18 +91,28 @@ export type TradeItem={
 };
 
 export function tradesFromRampActivity(items:RampActivityItem[]):TradeItem[]{
-  return items.map(item=>({
+  return items.map(item=>{
+    const buy=item.direction==="FIAT_TO_CRYPTO";
+    const settled=buy?item.settledCryptoAmount:item.settledFiatAmount;
+    const actual=settled!=null&&Boolean(item.settlementConfirmedAt);
+    const estimate=buy?item.cryptoAmount:item.fiatAmount;
+    const quote=!actual&&tradeOutcome(item.status)==="progress"&&decimalAmount(estimate)!==null&&/[1-9]/.test(String(estimate))?estimate??undefined:undefined;
+    return {
     id:item.id,status:item.status,createdAt:item.createdAt??item.updatedAt??"",updatedAt:item.updatedAt,dateBasis:item.createdAt?"created":"updated",
     direction:item.direction,sourceAsset:item.direction==="FIAT_TO_CRYPTO"?item.fiatCurrency:item.cryptoAsset,
     sourceNetwork:item.direction==="FIAT_TO_CRYPTO"?null:item.network,
-    sourceAmount:item.direction==="FIAT_TO_CRYPTO"?(item.fiatAmount??undefined):(item.cryptoAmount??undefined),
+    sourceAmount:item.direction==="FIAT_TO_CRYPTO"?((actual?item.settledFiatAmount:undefined)??item.fiatAmount??undefined):((actual?item.settledCryptoAmount:undefined)??item.cryptoAmount??undefined),
     destinationAsset:item.direction==="FIAT_TO_CRYPTO"?item.cryptoAsset:item.fiatCurrency,
     destinationNetwork:item.direction==="FIAT_TO_CRYPTO"?item.network:null,
-    deliveredAmount:item.direction==="FIAT_TO_CRYPTO"?item.cryptoAmount:item.fiatAmount,
-    providerFeeAmount:item.feeAmount,
+    deliveredAmount:actual?settled:null,
+    quotedDestinationAmount:quote,
+    destinationAmountBasis:actual?"ACTUAL":quote!=null?"ESTIMATED":"UNKNOWN",
+    reportedFeeAmount:actual?item.feeAmount:null,
     feeCurrency:item.feeCurrency,
+    feeModel:"UNKNOWN",
+    feesComplete:false,
     activityKind:"DIRECT",
-  }));
+  };});
 }
 
 export function mergeTradeActivity(direct:TradeItem[],orders:TradeItem[]):TradeItem[]{
@@ -104,17 +127,17 @@ export type TimelineEvent={
   occurredAt:string;
 };
 
-export type ConversionItem={id:string;direction:string;status:string;sourceAsset:string;sourceNetwork?:string|null;grossSourceAmount:number|string;destinationAsset:string;destinationNetwork?:string|null;quotedDestinationAmount?:number|string|null;netDestinationAmount?:number|string|null;exchangeRate?:number|string|null;customerFeeAmount?:number|string|null;exchangeFeeAmount?:number|string|null;withdrawalFeeAmount?:number|string|null;bankPayoutFeeAmount?:number|string|null;createdAt:string;updatedAt?:string;completedAt?:string|null;deliveryAddress?:string|null;bridgeAsset?:string|null;bridgeNetwork?:string|null;bridgeAddress?:string|null;payoutAccountId?:string|null;payoutAccountName?:string|null;payoutAccountMask?:string|null;payoutBankCode?:string|null;payoutReference?:string|null;withdrawalReference?:string|null;depositReference?:string|null;blockchainHash?:string|null};
+export type ConversionItem={id:string;direction:string;status:string;sourceAsset:string;sourceNetwork?:string|null;grossSourceAmount:number|string;destinationAsset:string;destinationNetwork?:string|null;quotedDestinationAmount?:number|string|null;netDestinationAmount?:number|string|null;settledDestinationAmount?:number|string|null;amountBasis?:"ACTUAL"|"ESTIMATED"|"UNKNOWN";reviewRequired?:boolean;failureCode?:string|null;exchangeRate?:number|string|null;customerFeeAmount?:number|string|null;customerFeeCurrency?:string|null;unroundedCustomerFeeAmount?:number|string|null;customerFeeRoundingAdjustmentAmount?:number|string|null;exchangeFeeAmount?:number|string|null;exchangeFeeCurrency?:string|null;withdrawalFeeAmount?:number|string|null;withdrawalFeeCurrency?:string|null;bankPayoutFeeAmount?:number|string|null;createdAt:string;updatedAt?:string;completedAt?:string|null;deliveryAddress?:string|null;bridgeAsset?:string|null;bridgeNetwork?:string|null;bridgeAddress?:string|null;payoutAccountId?:string|null;payoutAccountName?:string|null;payoutAccountMask?:string|null;payoutBankCode?:string|null;payoutReference?:string|null;withdrawalReference?:string|null;depositReference?:string|null;blockchainHash?:string|null};
 
 export function tradesFromConversions(items:ConversionItem[]):TradeItem[]{
   return items.map(item=>{
     const direction=item.direction==="NGN_TO_CRYPTO"?"FIAT_TO_CRYPTO":item.direction==="CRYPTO_TO_NGN"?"CRYPTO_TO_FIAT":item.direction;
     const fees:NonNullable<TradeItem["fees"]>=[];
     if(item.exchangeFeeAmount!=null&&item.exchangeFeeAmount!==""&&Number(item.exchangeFeeAmount)>0){
-      fees.push({feeType:"EXCHANGE",amount:item.exchangeFeeAmount,assetCode:item.sourceAsset});
+      fees.push({feeType:"EXCHANGE",amount:item.exchangeFeeAmount,assetCode:item.exchangeFeeCurrency??undefined});
     }
     if(item.withdrawalFeeAmount!=null&&item.withdrawalFeeAmount!==""&&Number(item.withdrawalFeeAmount)>0){
-      fees.push({feeType:"NETWORK",amount:item.withdrawalFeeAmount,assetCode:item.bridgeAsset??item.destinationAsset});
+      fees.push({feeType:"NETWORK",amount:item.withdrawalFeeAmount,assetCode:item.withdrawalFeeCurrency??undefined});
     }
     if(item.bankPayoutFeeAmount!=null&&item.bankPayoutFeeAmount!==""&&Number(item.bankPayoutFeeAmount)>0){
       fees.push({feeType:"BANK",amount:item.bankPayoutFeeAmount,assetCode:"NGN"});
@@ -131,10 +154,18 @@ export function tradesFromConversions(items:ConversionItem[]):TradeItem[]{
       sourceAmount:item.grossSourceAmount,
       destinationAsset:item.destinationAsset,
       destinationNetwork:item.destinationNetwork,
-      quotedDestinationAmount:item.quotedDestinationAmount??undefined,
-      deliveredAmount:item.netDestinationAmount,
+      quotedDestinationAmount:item.amountBasis==="UNKNOWN"?undefined:(item.quotedDestinationAmount??(item.amountBasis==="ESTIMATED"?item.netDestinationAmount:undefined)??undefined),
+      deliveredAmount:item.amountBasis==="ACTUAL"?item.settledDestinationAmount:null,
+      destinationAmountBasis:item.amountBasis??"UNKNOWN",
+      reviewRequired:item.reviewRequired,
+      note:item.failureCode==="NGN_PAYOUT_REVERSED"?"The bank returned this payout. We are reviewing it; your crypto has not been refunded.":null,
+      feeAdjustmentNote:item.customerFeeCurrency==="NGN"&&decimalAmount(item.customerFeeAmount)!==null&&decimalAmount(item.unroundedCustomerFeeAmount)!==null&&/[1-9]/.test(decimalAmount(item.customerFeeRoundingAdjustmentAmount)??"")
+        ?`NGN fee rounding: ${formatTradeAmount(item.unroundedCustomerFeeAmount,"NGN")} before adjustment; ${formatTradeAmount(item.customerFeeRoundingAdjustmentAmount,"NGN")} adjustment already included in the StrivePay fee shown.`:null,
       activityKind:"DIRECT",
       merchantFeeAmount:item.customerFeeAmount,
+      merchantFeeCurrency:item.customerFeeCurrency,
+      feeModel:"ADDITIVE",
+      feesComplete:false,
       exchangeRate:item.exchangeRate,
       settlementWalletAddress:item.bridgeAddress,
       receivingAddress:item.deliveryAddress,
@@ -239,22 +270,7 @@ export function dashboardPageMeta(pathname:string,givenName?:string):DashboardPa
 }
 
 export function buyOrdersFromActivity(items:RampActivityItem[]):BuyOrderRow[]{
-  return items.filter(item=>item.direction==="FIAT_TO_CRYPTO").map(item=>{
-    const completed=orderStatusClass(item.status)==="completed";
-    const destination=destinationAmountSummary({id:item.id,status:item.status,createdAt:item.createdAt??"",destinationAsset:item.cryptoAsset,deliveredAmount:completed?item.cryptoAmount:null,quotedDestinationAmount:!completed&&Number(item.cryptoAmount)>0?item.cryptoAmount??undefined:undefined});
-    return {
-    id:item.id,
-    createdAt:item.createdAt??item.updatedAt??"",
-    dateBasis:item.createdAt?"created":"updated",
-    status:item.status,
-    fiatCurrency:item.fiatCurrency??"",
-    fiatAmount:amount(item.fiatAmount),
-    cryptoAsset:item.cryptoAsset??"",
-    cryptoAmount:amount(item.cryptoAmount),
-    destinationLabel:destination.label,
-    destinationDisplay:destination.value,
-    network:item.network??"",
-  };});
+  return buyOrdersFromTrades(tradesFromRampActivity(items));
 }
 
 export function buyOrdersFromTrades(items:TradeItem[]):BuyOrderRow[]{
@@ -344,13 +360,11 @@ export function formatOrderStatus(status:string){
 export function formatOrderDate(value:string){
   const date=new Date(value);
   if(Number.isNaN(date.getTime()))return "—";
-  return date.toLocaleString(undefined,{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"});
+  return date.toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZone:"UTC",timeZoneName:"short"});
 }
 
 export function formatOrderDateShort(value:string){
-  const date=new Date(value);
-  if(Number.isNaN(date.getTime()))return "—";
-  return date.toLocaleString(undefined,{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"});
+  return formatOrderDate(value);
 }
 
 export function isBuyDirection(direction?:string|null){
@@ -378,6 +392,7 @@ function tradeOutcome(status?:string|null):TradeOutcome{
 
 /** Progressive direction label: Buying/Bought, Selling/Sold, plus failed/reversed phrasing. */
 export function tradeDirectionLabel(direction?:string|null,status?:string|null){
+  if(direction==="BANK_DEBIT")return tradeOutcome(status)==="failed"?"Bank funding failed":"Bank funding request";
   const buy=isBuyDirection(direction);
   switch(tradeOutcome(status)){
     case "completed":return buy?"Bought":"Sold";
@@ -399,31 +414,49 @@ export function orderStatusClass(status:string){
 
 export function formatTradeAmount(amount:number|string|null|undefined,asset?:string|null){
   if(amount==null||amount==="")return "—";
-  const number=typeof amount==="number"?amount:Number(amount);
   const code=(asset||"").replace("_",".");
-  if(!Number.isFinite(number))return code?`${amount} ${code}`:String(amount);
-  const fiat=["EUR","USD","GBP","NGN"].includes((asset||"").toUpperCase());
-  const digits=fiat?2:assetDecimals((asset||"").toUpperCase());
-  const formatted=number.toLocaleString("en",{maximumFractionDigits:digits,minimumFractionDigits:0});
+  const decimal=decimalAmount(amount);
+  if(decimal===null)return "Not reported";
+  const negative=decimal.startsWith("-"),unsigned=decimal.replace(/^[+-]/,"");
+  const [whole,fraction]=unsigned.split(".");
+  const digits=whole.replace(/^0+(?=\d)/,"").replace(/\B(?=(\d{3})+(?!\d))/g,",");
+  const tail=fraction?.replace(/0+$/,"");
+  const formatted=`${negative&&/[1-9]/.test(unsigned)?"-":""}${digits}${tail?`.${tail}`:""}`;
   return code?`${formatted} ${code}`:formatted;
+}
+
+/** Preserve decimal strings; numeric API fields are supported without further rounding. */
+export function decimalAmount(value:number|string|null|undefined):string|null{
+  if(value==null||value==="")return null;
+  const text=String(value).trim();
+  if(/^[+-]?\d+(?:\.\d+)?$/.test(text))return text;
+  const scientific=text.match(/^([+-]?)(\d+)(?:\.(\d+))?[eE]([+-]?\d+)$/);
+  if(!scientific)return null;
+  const exponent=Number(scientific[4]);if(!Number.isInteger(exponent)||Math.abs(exponent)>1000)return null;
+  const digits=scientific[2]+(scientific[3]??""),point=scientific[2].length+exponent;
+  return scientific[1]+(point<=0?`0.${"0".repeat(-point)}${digits}`:point>=digits.length?digits+"0".repeat(point-digits.length):`${digits.slice(0,point)}.${digits.slice(point)}`);
 }
 
 export function receivedAmount(trade:TradeItem){
   const value=trade.deliveredAmount;
-  if(value==null||value===""||!Number.isFinite(Number(value)))return null;
-  // Pending direct activity can carry a zero placeholder before a payout exists.
-  if(Number(value)===0&&tradeOutcome(trade.status)!=="completed")return null;
+  if(value==null||decimalAmount(value)===null)return null;
+  if(trade.destinationAmountBasis==="ESTIMATED"||trade.destinationAmountBasis==="UNKNOWN")return null;
+  // Positive forecasts are not proof of receipt either. A non-final row must
+  // explicitly identify an actual amount before the UI calls it received.
+  if(trade.destinationAmountBasis!=="ACTUAL"&&tradeOutcome(trade.status)!=="completed")return null;
   return value;
 }
 
 /** A quote is an expectation, never evidence of settlement. */
 export function destinationAmountSummary(trade:TradeItem){
+  if(trade.direction==="BANK_DEBIT")return {label:"Settlement",value:"Not yet reported"};
   const received=receivedAmount(trade);
-  if(received!=null)return {label:"Received",value:formatTradeAmount(received,trade.destinationAsset)};
+  if(received!=null)return {label:tradeOutcome(trade.status)==="reversed"?"Previously received":"Received",value:formatTradeAmount(received,trade.destinationAsset)};
   const quote=trade.quotedDestinationAmount;
-  if(quote!=null&&quote!==""&&Number.isFinite(Number(quote)))return {
+  if(quote!=null&&decimalAmount(quote)!==null)return {
     label:tradeOutcome(trade.status)==="progress"?"Expected":"Quoted",
     value:formatTradeAmount(quote,trade.destinationAsset),
   };
+  if(trade.reviewRequired)return {label:"Payout",value:"Under review"};
   return {label:tradeOutcome(trade.status)==="progress"?"Payout":"Received",value:tradeOutcome(trade.status)==="progress"?"Pending":"Not reported"};
 }

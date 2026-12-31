@@ -48,11 +48,20 @@ const SEPA_RESIDENCES: Residence[] = [
   ["705", "Slovenia", "SI", 46.2, 15.0],
   ["724", "Spain", "ES", 40.5, -3.7],
   ["752", "Sweden", "SE", 62.0, 15.0],
+  ["756", "Switzerland", "CH", 46.8, 8.2],
+  ["492", "Monaco", "MC", 43.7, 7.4],
+  ["674", "San Marino", "SM", 43.9, 12.5],
+  ["020", "Andorra", "AD", 42.5, 1.5],
+  ["336", "Vatican City", "VA", 41.9, 12.5],
+  ["292", "Gibraltar", "GI", 36.1, -5.4],
+  ["831", "Guernsey", "GG", 49.5, -2.6],
+  ["832", "Jersey", "JE", 49.2, -2.1],
+  ["833", "Isle of Man", "IM", 54.2, -4.5],
 ];
 
 export const MARKETING_COUNTRIES: MarketingCountry[] = [
-  {code: "566", name: "Nigeria", iso2: "NG", lat: 9.1, lon: 8.7, payIn: ["EUR", "GBP", "NGN"]},
-  {code: "826", name: "United Kingdom", iso2: "GB", lat: 54.5, lon: -3.4, payIn: ["GBP", "EUR"]},
+  {code: "566", name: "Nigeria", iso2: "NG", lat: 9.1, lon: 8.7, payIn: ["NGN"]},
+  {code: "826", name: "United Kingdom", iso2: "GB", lat: 54.5, lon: -3.4, payIn: ["GBP"]},
   {code: "840", name: "United States", iso2: "US", lat: 39.8, lon: -98.6, payIn: ["USD"]},
-  ...SEPA_RESIDENCES.map(([code, name, iso2, lat, lon]) => ({code, name, iso2, lat, lon, payIn: ["EUR", "GBP"]})),
+  ...SEPA_RESIDENCES.map(([code, name, iso2, lat, lon]) => ({code, name, iso2, lat, lon, payIn: ["EUR"]})),
 ];

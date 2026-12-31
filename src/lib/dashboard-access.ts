@@ -5,7 +5,7 @@ import {loginHref} from "@/lib/auth-access";
 import {backend} from "@/lib/backend";
 import {secureCookies} from "@/lib/cookie-secure";
 import {DASHBOARD_RETURN_TO_HEADER,dashboardReturnTo} from "@/lib/dashboard-return-to";
-import {ACCOUNT_SCOPE_COOKIE,ACCOUNT_SCOPE_HEADER,defaultAccountScope,hasBusinessMembershipHint,parseAccountScope,type AccountScope} from "@/lib/account-scope";
+import {ACCOUNT_SCOPE_COOKIE,ACCOUNT_SCOPE_HEADER,BUSINESS_ORGANIZATION_COOKIE,isWorkspaceContext,parseBusinessOrganization,defaultAccountScope,hasBusinessMembershipHint,parseAccountScope,type AccountScope,type BusinessWorkspace,type WorkspaceContext} from "@/lib/account-scope";
 
 export type DashboardCustomer={
   givenName:string;
@@ -19,6 +19,8 @@ export type DashboardCustomer={
   membershipRole?:string|null;
   hasBusinessMembership?:boolean;
   availableContexts?:string[]|null;
+  businessWorkspaces?:BusinessWorkspace[];
+  businessOrganizationId?:string|null;
 };
 
 async function refreshAccessToken(){
@@ -50,10 +52,13 @@ async function refreshAccessToken(){
 export async function requireDashboardCustomer(returnTo="/dashboard"){
   return requireCustomer(returnTo,false);
 }
+export async function requireWorkspaceCustomer(returnTo="/workspaces"){
+  return requireCustomer(returnTo,false,false);
+}
 export async function requireSetupSupportCustomer(){
   return requireCustomer("/support",true);
 }
-async function requireCustomer(returnTo:string,allowUnselectedAccount:boolean){
+async function requireCustomer(returnTo:string,allowUnselectedAccount:boolean,selectWorkspace=true){
   returnTo=dashboardReturnTo((await headers()).get(DASHBOARD_RETURN_TO_HEADER),returnTo);
   const jar=await cookies();
   let token=jar.get("sp_access")?.value??null;
@@ -69,7 +74,24 @@ async function requireCustomer(returnTo:string,allowUnselectedAccount:boolean){
   const customer=response.value;
   if(!customer.emailVerified)redirect(`/verify-email?email=${encodeURIComponent(customer.email)}`);
   if(!customer.accountType&&!allowUnselectedAccount)redirect("/onboarding/account-type");
+  if(selectWorkspace&&!allowUnselectedAccount&&hasBusinessMembershipHint(customer)){
+    const context=await loadWorkspaceContext(token);
+    const availableContexts=context.personalAvailable?["PERSONAL",...(context.workspaces.length?["BUSINESS"]:[])]:["BUSINESS"];
+    const scope=(!context.personalAvailable?"BUSINESS":parseAccountScope(jar.get(ACCOUNT_SCOPE_COOKIE)?.value))??defaultAccountScope(context.workspaces.length>0);
+    const selected=context.workspaces.find(item=>item.organizationId===parseBusinessOrganization(jar.get(BUSINESS_ORGANIZATION_COOKIE)?.value));
+    if(scope==="PERSONAL"&&/^\/dashboard\/settings\/(team|sso)(?:\/|\?|$)/.test(returnTo))redirect(`/workspaces?returnTo=${encodeURIComponent(returnTo)}`);
+    if(scope==="BUSINESS"&&context.workspaces.length>0&&!selected)redirect(`/workspaces?returnTo=${encodeURIComponent(returnTo)}`);
+    return {token,customer:{...customer,availableContexts,businessWorkspaces:context.workspaces,businessOrganizationId:selected?.organizationId??null,
+      ...(scope==="BUSINESS"&&selected?{organizationLegalName:selected.legalName,membershipRole:selected.role}:scope==="PERSONAL"?{organizationLegalName:null,membershipRole:null}:{}),
+    }};
+  }
   return {token,customer};
+}
+
+export async function loadWorkspaceContext(token:string):Promise<WorkspaceContext>{
+  const response=await backendJson<unknown>(token,"/v1/corporate/workspaces");
+  if(!response.ok||!isWorkspaceContext(response.value))throw new Error("Your workspaces could not be loaded. Try again.");
+  return response.value;
 }
 
 export type BackendReadFailure="network"|"http"|"invalid-response";
@@ -138,7 +160,8 @@ export async function resolveDashboardAccountScope(customer:DashboardCustomer):P
     &&customer.availableContexts?.includes("BUSINESS"),
   );
   // Pure business accounts stay in company context through company KYB — don't honor a stale PERSONAL cookie.
-  if(customer.accountType==="BUSINESS"&&!dualContext)return "BUSINESS";
+  if(customer.availableContexts?.length===1&&customer.availableContexts[0]==="BUSINESS")return "BUSINESS";
+  if(customer.accountType==="BUSINESS"&&!dualContext&&!customer.businessWorkspaces?.length)return "BUSINESS";
   if(fromCookie==="BUSINESS"&&!hasMembership)return "PERSONAL";
   return fromCookie??defaultAccountScope(hasMembership);
 }
@@ -149,7 +172,7 @@ export function accountScopeHeaders(scope:AccountScope):Record<string,string>{
 
 export async function loadFinancialMutationAccess(token:string,scope:AccountScope):Promise<boolean>{
   if(scope==="PERSONAL")return true;
-  const access=await backendJson<{eligible?:boolean}>(token,"/v1/corporate/members/me/financial-access");
+  const access=await backendJson<{eligible?:boolean}>(token,"/v1/corporate/members/me/financial-access",accountScopeHeaders(scope));
   return Boolean(access.ok&&access.value?.eligible);
 }
 
@@ -165,7 +188,7 @@ export async function loadAccountSetup(token:string,scope:AccountScope="PERSONAL
     backendJson<PreferenceRow[]>(token,"/v1/onboarding/money-routes/crypto",scopeHeaders),
     backendJson<unknown>(token,"/v1/bank-accounts?size=100",scopeHeaders),
     backendJson<unknown[]>(token,"/v1/onboarding/money-routes/native-destinations",scopeHeaders),
-    scope==="BUSINESS"?backendJson<{eligible?:boolean;code?:string}>(token,"/v1/corporate/members/me/financial-access"):Promise.resolve({ok:true as const,status:200,value:null}),
+    scope==="BUSINESS"?backendJson<{eligible?:boolean;code?:string}>(token,"/v1/corporate/members/me/financial-access",scopeHeaders):Promise.resolve({ok:true as const,status:200,value:null}),
   ]);
 
   let snapshot:OnboardingSnapshot;

@@ -8,7 +8,7 @@ import {useToast} from "@/components/ui/toast";
 import {moneyRouteApi} from "@/lib/money-route-api";
 import {CurrencyPairClip} from "./currency-pair-clip";
 import {defaultRouteToken} from "@/lib/asset-catalog";
-import {buyLane,type ReadyPreference} from "./ready-route-copy";
+import {type ReadyPreference} from "./ready-route-copy";
 import {networkLogo,networkRailLabel} from "./money-route-controls";
 import {
   formatOrderDateShort,
@@ -84,35 +84,23 @@ export function BuyRoutePage({orders,historyAvailable=true,historyPartial=false,
 
   const load=useCallback(async()=>{
     const preferences=await withDeadline(moneyRouteApi<ReadyPreference[]>("/preferences"),12000,"Preferences timed out");
+    if(!Array.isArray(preferences))throw new Error("Buy preferences returned an invalid response");
     const saved=preferences[0]??null;
-    setPreference(saved);
-    const [fundingAccounts,nativeFunding]=await Promise.all([
-      withDeadline(moneyRouteApi<DepositAccount[]>("/funding-accounts").catch(()=>[]),12000,"Pay-in accounts timed out"),
-      withDeadline(moneyRouteApi<DepositAccount|null>("/native-funding-account").catch(()=>null),12000,"Pay-in accounts timed out"),
-    ]);
-    const bakkt=Array.isArray(fundingAccounts)?fundingAccounts:[];
-    const withoutNgn=bakkt.filter(item=>(item.currency||"").toUpperCase()!=="NGN");
-    setDeposits(nativeFunding?[{...nativeFunding,currency:nativeFunding.currency||"NGN",id:nativeFunding.id||"native-funding"},...withoutNgn]:withoutNgn);
-    void moneyRouteApi<DepositAccount[]>("/funding-accounts?refresh=true")
-      .then(accounts=>{
-        const refreshed=Array.isArray(accounts)?accounts:[];
-        const cleaned=refreshed.filter(item=>(item.currency||"").toUpperCase()!=="NGN");
-        setDeposits(current=>{
-          const native=current.find(item=>(item.currency||"").toUpperCase()==="NGN");
-          return native?[native,...cleaned]:cleaned;
-        });
-      })
-      .catch(()=>undefined);
+    if(!saved)return {preference:null,deposits:[]};
+    if(saved.routeType==="NATIVE"){
+      const account=await withDeadline(moneyRouteApi<DepositAccount|null>("/native-funding-account"),12000,"Pay-in accounts timed out");
+      return {preference:saved,deposits:account?[account]:[]};
+    }
+    const accounts=await withDeadline(moneyRouteApi<DepositAccount[]>("/funding-accounts"),12000,"Pay-in accounts timed out");
+    if(!Array.isArray(accounts))throw new Error("Pay-in accounts returned an invalid response");
+    return {preference:saved,deposits:accounts.filter(item=>(item.currency||"").toUpperCase()!=="NGN")};
   },[]);
 
   useEffect(()=>{
-    if(!approved){setLoading(false);return;}
+    if(!approved)return;
     let active=true;
-    setLoading(true);
-    setPreference(null);
-    setDeposits([]);
-    void load()
-      .then(()=>{if(active)setLoadError("");})
+    void Promise.resolve().then(()=>{if(active){setLoading(true);setPreference(null);setDeposits([]);}return load();})
+      .then(value=>{if(active){setPreference(value.preference);setDeposits(value.deposits);setLoadError("");}})
       .catch(error=>{if(active){setLoadError(loadErrorMessage(error,"Buy details could not be loaded"));setPreference(null);setDeposits([]);}})
       .finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
@@ -153,7 +141,7 @@ export function BuyRoutePage({orders,historyAvailable=true,historyPartial=false,
           <p>{loadError}</p>
         </div>
         <div className="sell-receive-idle-actions">
-          <button type="button" className="compliance-primary" onClick={()=>{setLoading(true);void load().then(()=>setLoadError("")).catch(error=>setLoadError(loadErrorMessage(error))).finally(()=>setLoading(false));}}>
+          <button type="button" className="compliance-primary" onClick={()=>{setLoading(true);void load().then(value=>{setPreference(value.preference);setDeposits(value.deposits);setLoadError("");}).catch(error=>setLoadError(loadErrorMessage(error))).finally(()=>setLoading(false));}}>
             Try again
           </button>
         </div>
@@ -171,7 +159,6 @@ export function BuyRoutePage({orders,historyAvailable=true,historyPartial=false,
     </section>;
   }
 
-  const lane=buyLane(preference,deposits[0]??null);
   const wallet=preference.address?.trim()||"";
   const network=preference.network?networkRailLabel(preference.network):"—";
   const token=preference.token;
@@ -186,9 +173,9 @@ export function BuyRoutePage({orders,historyAvailable=true,historyPartial=false,
     <section className="activity-soft buy-settlement-card" aria-label="Crypto settlement">
       <div className="buy-settlement-hero">
         <span className="activity-direction">
-          <CurrencyPairClip from={lane.fiat} to={preference.token} size="md"/>
+          <CurrencyPairClip from={preference.fiatCurrency} to={preference.token} size="md"/>
           <span className="buy-settlement-title">
-            <strong>{lane.fiat} → {preference.token}</strong>
+            <strong>{preference.fiatCurrency} → {preference.token}</strong>
             <small>{network}</small>
           </span>
         </span>

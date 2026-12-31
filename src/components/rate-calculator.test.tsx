@@ -17,7 +17,7 @@ const coverage={
 };
 function response(value:unknown,ok=true){return {ok,json:async()=>value} as Response;}
 function quote(amount=100,output=98,extras:Record<string,unknown>={}){
-  return response({sourceAsset:"EUR",sourceAmount:amount,destinationAsset:"USDC",destinationNetwork:"ETHEREUM",destinationAmount:output,customerFee:2,expiresAt:new Date(Date.now()+30000).toISOString(),pricingMode:"INDICATIVE",...extras});
+  return response({sourceAsset:"EUR",sourceAmount:amount,destinationAsset:"USDC",destinationNetwork:"ETHEREUM",destinationAmount:output,customerFee:2,feeCurrency:"EUR",expiresAt:new Date(Date.now()+30000).toISOString(),pricingMode:"INDICATIVE",...extras});
 }
 function deferred<T>(){let resolve!:(value:T)=>void;const promise=new Promise<T>(done=>{resolve=done;});return {promise,resolve};}
 const quoteCalls=()=>mocks.fetch.mock.calls.filter(([url])=>String(url).startsWith("/api/money/quotes"));
@@ -101,6 +101,61 @@ describe("rate estimate safety",()=>{
     expect(screen.getByText("3 EUR")).toBeInTheDocument();
   });
 
+  it("labels connected bank sell values before unconfirmed provider fees without promising a received amount",async()=>{
+    await mount();await tick();
+    mocks.fetch.mockResolvedValueOnce(quote(98,95,{sourceAsset:"USDC",destinationAsset:"EUR",destinationNetwork:null,customerFee:null,pricingMode:"INDICATIVE_BEFORE_PROVIDER_FEES",feeEstimateRelationship:"UNCONFIRMED_BANK_FEES",minimumDestinationAmount:null}));
+    fireEvent.click(screen.getByRole("button",{name:"Swap buy and sell"}));await tick();
+    expect(screen.getByLabelText("EUR estimated amount")).toHaveValue("95");
+    expect(screen.getByText("Indicative value before provider fees")).toBeInTheDocument();
+    expect(screen.getByText("Provider fees")).toBeInTheDocument();
+    expect(screen.getByText("Unconfirmed")).toBeInTheDocument();
+    expect(screen.getByText(/not the amount your bank will receive/)).toBeInTheDocument();
+    expect(screen.queryByText("You get (estimated)")).not.toBeInTheDocument();
+  });
+
+  it("shows personalized bank fee components in their explicit unit without subtracting fees again",async()=>{
+    mocks.fetch.mockImplementation(async(url:string)=>url.endsWith("/coverage")?response(coverage):url.endsWith("/preferences")?response([]):quote(100,98,{destinationAmount:"98.123456789012345678",customerFee:"2.000000000000000001",merchantFeeEstimate:"1.000000000000000001",providerFeeEstimate:"1",feeCurrency:"GBP",feeEstimateRelationship:"ADDITIVE_ESTIMATE",paymentMethod:"SEPA",personalized:true}));
+    await mount();await tick();
+    expect(screen.getByLabelText("USDC estimated amount")).toHaveValue("98.123456789012345678");
+    expect(screen.getByText("1.000000000000000001 GBP")).toBeInTheDocument();
+    expect(screen.getByText("1 GBP")).toBeInTheDocument();
+    expect(screen.getByText("2.000000000000000001 GBP")).toBeInTheDocument();
+    expect(screen.getByText("Estimated bank fees")).toBeInTheDocument();
+    expect(screen.getByText("Account-specific estimate")).toBeInTheDocument();
+    expect(screen.getByText("SEPA")).toBeInTheDocument();
+  });
+
+  it("does not guess an unreported fee unit or a network fee asset",async()=>{
+    mocks.fetch.mockImplementation(async(url:string)=>url.endsWith("/coverage")?response(coverage):url.endsWith("/preferences")?response([]):quote(100,98,{feeCurrency:null,networkFee:"1",networkFeeAsset:null}));
+    await mount();await tick();
+    expect(screen.getByText("2 (unit not reported)")).toBeInTheDocument();
+    expect(screen.getByLabelText("USDC estimated amount")).toHaveValue("98");
+    expect(screen.getByText("1 (unit not reported)")).toBeInTheDocument();
+  });
+
+  it("preserves precise decimal strings when an explicit network fee is deducted",async()=>{
+    mocks.fetch.mockImplementation(async(url:string)=>url.endsWith("/coverage")?response(coverage):url.endsWith("/preferences")?response([]):quote(100,98,{destinationAmount:"98.123456789012345678",networkFee:"0.000000000000000001",networkFeeAsset:"USDC"}));
+    await mount();await tick();
+    expect(screen.getByLabelText("USDC estimated amount")).toHaveValue("98.123456789012345677");
+    expect(screen.getByText("0.000000000000000001 USDC")).toBeInTheDocument();
+  });
+
+  it("does not subtract a network fee already included in the destination amount",async()=>{
+    mocks.fetch.mockImplementation(async(url:string)=>url.endsWith("/coverage")?response(coverage):url.endsWith("/preferences")?response([]):quote(100,97,{networkFee:"1",networkFeeAsset:"USDC",networkFeeIncluded:true}));
+    await mount();await tick();
+    expect(screen.getByLabelText("USDC estimated amount")).toHaveValue("97");
+    expect(screen.getByText("1 USDC")).toBeInTheDocument();
+  });
+
+  it("does not promise wallet receipt when the network fee is still unconfirmed",async()=>{
+    mocks.fetch.mockImplementation(async(url:string)=>url.endsWith("/coverage")?response(coverage):url.endsWith("/preferences")?response([]):quote(100,98,{pricingMode:"INDICATIVE_BEFORE_NETWORK_FEES",networkFee:null,networkFeeIncluded:false}));
+    await mount();await tick();
+    expect(screen.getByText("Indicative value before network fees")).toBeInTheDocument();
+    expect(screen.getByText("Network fee")).toBeInTheDocument();expect(screen.getByText("Unconfirmed")).toBeInTheDocument();
+    expect(screen.queryByText("You receive (estimated)")).not.toBeInTheDocument();
+    expect(screen.getByText(/delivered to your wallet will be confirmed after network fees/)).toBeInTheDocument();
+  });
+
   it("discards failed output, keeps internal error details private and can retry",async()=>{
     await mount();await tick();
     mocks.fetch.mockResolvedValueOnce(response({message:"QUIDAX upstream failed"},false));
@@ -140,7 +195,7 @@ describe("rate estimate safety",()=>{
       {code:"USDT",sortOrder:40,routeToken:true,networks:[{code:"TRON"}],ngnBuyNetworks:[{code:"TRON"},{code:"BSC"}],ngnSellNetworks:[{code:"TRON"}]},
     ]};
     mocks.fetch.mockImplementation(async(url:string)=>url.endsWith("/coverage")?response(ngnCoverage):url.endsWith("/preferences")?response([{fiatCurrency:"NGN",token:"USDC",network:"ARBITRUM"}])
-      :quote(10000,6.5,{sourceAsset:"NGN",destinationAsset:"USDT",destinationNetwork:"TRON",customerFee:100,networkFee:1,networkFeeAsset:"USDT"}));
+      :quote(10000,6.5,{sourceAsset:"NGN",destinationAsset:"USDT",destinationNetwork:"TRON",customerFee:100,feeCurrency:"NGN",networkFee:1,networkFeeAsset:"USDT"}));
     await mount();
     fireEvent.change(screen.getByLabelText("NGN amount"),{target:{value:"10000"}});await tick();
     expect(within(screen.getByRole("combobox",{name:"Crypto asset"})).getAllByRole("option").map(option=>option.textContent)).toEqual(["USDT"]);
@@ -157,7 +212,7 @@ describe("rate estimate safety",()=>{
       {code:"USDC",sortOrder:30,routeToken:true,networks:[{code:"ARBITRUM"}],ngnBuyNetworks:[],ngnSellNetworks:[{code:"BASE"}]},
     ]};
     mocks.fetch.mockImplementation(async(url:string)=>url.endsWith("/coverage")?response(ngnCoverage):url.endsWith("/preferences")?response([])
-      :quote(100,148500,{sourceAsset:"USDC",destinationAsset:"NGN",destinationNetwork:null,customerFee:1500}));
+      :quote(100,148500,{sourceAsset:"USDC",destinationAsset:"NGN",destinationNetwork:null,customerFee:1500,feeCurrency:"NGN"}));
     await mount();
     fireEvent.click(screen.getByRole("button",{name:"Swap buy and sell"}));
     expect(screen.getByRole("combobox",{name:"Payout currency"})).toHaveValue("NGN");

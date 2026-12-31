@@ -13,9 +13,24 @@ import {
   destinationAmountSummary,
   orderStatusClass,
   formatOrderStatus,
+  formatTradeAmount,
+  formatOrderDate,
+  formatOrderDateShort,
+  tradesFromConversions,
 } from "./dashboard-route-copy";
 
 describe("dashboard route copy",()=>{
+  it("keeps UTC server and Lagos browser financial timestamps identical across the day boundary",()=>{
+    const previous=process.env.TZ;
+    try{
+      for(const timezone of ["UTC","Africa/Lagos","America/Los_Angeles"]){
+        process.env.TZ=timezone;
+        expect(formatOrderDate("2026-12-31T23:30:00Z")).toBe("31 Dec 2026, 23:30 UTC");
+        expect(formatOrderDateShort("2026-12-31T23:30:00Z")).toBe("31 Dec 2026, 23:30 UTC");
+      }
+      expect(formatOrderDate("invalid")).toBe("—");expect(formatOrderDateShort("invalid")).toBe("—");
+    }finally{if(previous===undefined)delete process.env.TZ;else process.env.TZ=previous;}
+  });
   it("distinguishes update dates from creation dates when mapping direct activity",()=>{
     const direct={id:"direct",status:"PENDING",direction:"FIAT_TO_CRYPTO",updatedAt:"2026-09-06T10:00:00Z"};
     expect(tradesFromRampActivity([direct])[0]).toMatchObject({createdAt:direct.updatedAt,dateBasis:"updated"});
@@ -33,7 +48,8 @@ describe("dashboard route copy",()=>{
     const direct={id:"direct",status:"PENDING",direction:"FIAT_TO_CRYPTO",cryptoAsset:"USDC",cryptoAmount:0};
     expect(buyOrdersFromActivity([direct])[0]).toMatchObject({destinationLabel:"Payout",destinationDisplay:"Pending"});
     expect(buyOrdersFromActivity([{...direct,cryptoAmount:99}])[0]).toMatchObject({destinationLabel:"Expected",destinationDisplay:"99 USDC"});
-    expect(buyOrdersFromActivity([{...direct,status:"COMPLETE",cryptoAmount:98}])[0]).toMatchObject({destinationLabel:"Received",destinationDisplay:"98 USDC"});
+    expect(buyOrdersFromActivity([{...direct,status:"COMPLETE",cryptoAmount:98}])[0]).toMatchObject({destinationLabel:"Received",destinationDisplay:"Not reported"});
+    expect(buyOrdersFromActivity([{...direct,status:"COMPLETE",cryptoAmount:100,settledCryptoAmount:98,settlementConfirmedAt:"2026-09-01"}])[0]).toMatchObject({destinationLabel:"Received",destinationDisplay:"98 USDC"});
   });
   it("never presents an estimate or an unsettled zero placeholder as received",()=>{
     const base={id:"pending",createdAt:"2026-09-01",status:"OUTSIDE_TRANSFER_RECEIVED",destinationAsset:"EUR"};
@@ -42,11 +58,31 @@ describe("dashboard route copy",()=>{
     expect(receivedAmount({...base,deliveredAmount:0})).toBeNull();
     expect(destinationAmountSummary({...base,deliveredAmount:0})).toEqual({label:"Payout",value:"Pending"});
     expect(receivedAmount({...base,status:"COMPLETED",deliveredAmount:0})).toBe(0);
-    expect(receivedAmount({...base,deliveredAmount:10})).toBe(10);
+    expect(receivedAmount({...base,deliveredAmount:10})).toBeNull();
+    expect(receivedAmount({...base,deliveredAmount:10,destinationAmountBasis:"ACTUAL"})).toBe(10);
     expect(receivedAmount({...base,deliveredAmount:"not-a-number"})).toBeNull();
     expect(orderStatusClass("INCOMPLETE")).not.toBe("completed");
     expect(formatOrderStatus("PROCESS_COMPLETED")).toBe("Completed");
     expect(formatOrderStatus("OUTSIDE_TRANSFER_RECEIVED")).toBe("Deposit received");
+  });
+  it("preserves exact decimal strings and never invents a missing amount",()=>{
+    expect(formatTradeAmount("9007199254740993.00000001","USDT")).toBe("9,007,199,254,740,993.00000001 USDT");
+    expect(formatTradeAmount("1e-18","ETH")).toBe("0.000000000000000001 ETH");
+    expect(formatTradeAmount(null,"EUR")).toBe("—");expect(formatTradeAmount("unknown","EUR")).toBe("Not reported");
+  });
+  it("does not report bridge crypto as a fiat payment or guess conversion fee units",()=>{
+    const trade=tradesFromConversions([{id:"bridge",status:"PROCESSING",direction:"CRYPTO_TO_FIAT",createdAt:"2026-12-31",sourceAsset:"BTC",grossSourceAmount:"0.1",destinationAsset:"EUR",netDestinationAmount:"100",quotedDestinationAmount:"101",bridgeAsset:"USDT",amountBasis:"UNKNOWN",customerFeeAmount:"1",customerFeeCurrency:"USDT",withdrawalFeeAmount:"2",withdrawalFeeCurrency:"USDT",reviewRequired:true}])[0];
+    expect(receivedAmount(trade)).toBeNull();expect(trade.quotedDestinationAmount).toBeUndefined();expect(trade.merchantFeeCurrency).toBe("USDT");expect(trade.reviewRequired).toBe(true);expect(trade.fees?.[0].assetCode).toBe("USDT");
+  });
+  it("explains NGN fee rounding without adding the adjustment as another fee",()=>{
+    const base={id:"rounded",status:"COMPLETED",direction:"CRYPTO_TO_NGN",createdAt:"2026-12-31",sourceAsset:"USDT",grossSourceAmount:"100",destinationAsset:"NGN",customerFeeAmount:"1.24",customerFeeCurrency:"NGN",unroundedCustomerFeeAmount:"1.234567890123456789",customerFeeRoundingAdjustmentAmount:"0.005432109876543211"};
+    const trade=tradesFromConversions([base])[0];
+    expect(trade.merchantFeeAmount).toBe("1.24");expect(trade.fees).toEqual([]);
+    expect(trade.feeAdjustmentNote).toBe("NGN fee rounding: 1.234567890123456789 NGN before adjustment; 0.005432109876543211 NGN adjustment already included in the StrivePay fee shown.");
+    expect(tradesFromConversions([{...base,customerFeeCurrency:"USDT"}])[0].feeAdjustmentNote).toBeNull();
+    expect(tradesFromConversions([{...base,customerFeeRoundingAdjustmentAmount:"0.000"}])[0].feeAdjustmentNote).toBeNull();
+    expect(tradesFromConversions([{...base,customerFeeRoundingAdjustmentAmount:"0E-10"}])[0].feeAdjustmentNote).toBeNull();
+    expect(tradesFromConversions([{...base,customerFeeAmount:null}])[0].feeAdjustmentNote).toBeNull();
   });
   it("keeps a solid breadcrumb trail for buy and sell nested pages",()=>{
     expect(dashboardBreadcrumb("/dashboard")).toEqual([{label:"Overview"}]);

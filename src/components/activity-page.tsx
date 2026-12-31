@@ -7,6 +7,7 @@ import {
   IconArrowDownLeft,
   IconArrowRight,
   IconArrowUpRight,
+  IconBuildingBank,
   IconDownload,
   IconFileTypeCsv,
   IconFileTypePdf,
@@ -268,14 +269,13 @@ export function ActivityPage({
             <Link href={`/dashboard/activity/${encodeURIComponent(trade.id)}`} className="activity-item">
               <div className="activity-item-lead">
                 <span className="activity-direction">
-                  <CurrencyPairClip from={pair.from} to={pair.to} size="sm"/>
-                  {buy?<IconArrowUpRight size={14}/>:<IconArrowDownLeft size={14}/>}
+                  {trade.direction==="BANK_DEBIT"?<IconBuildingBank size={26}/>:<><CurrencyPairClip from={pair.from} to={pair.to} size="sm"/>{buy?<IconArrowUpRight size={14}/>:<IconArrowDownLeft size={14}/>}</>}
                   {tradeDirectionLabel(trade.direction,trade.status)}
                 </span>
-                <span className={`activity-status ${orderStatusClass(trade.status)}`}>{formatOrderStatus(trade.status)}</span>
+                <span className={`activity-status ${orderStatusClass(trade.status)}`}>{formatOrderStatus(trade.status)}{trade.reviewRequired?" · review required":""}</span>
               </div>
               <div className="activity-item-amounts">
-                <span><small>Sent</small>{formatTradeAmount(trade.sourceAmount,trade.sourceAsset)}</span>
+                <span><small>{trade.direction==="BANK_DEBIT"?"Requested":"Sent"}</small>{formatTradeAmount(trade.sourceAmount,trade.sourceAsset)}</span>
                 <span><small>{destination.label}</small>{destination.value}</span>
               </div>
               <div className="activity-item-meta">

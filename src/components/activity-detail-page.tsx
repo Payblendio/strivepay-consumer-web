@@ -3,12 +3,13 @@
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useState,type ReactNode} from "react";
-import {IconArrowLeft,IconArrowRight,IconCheck,IconCopy,IconDownload,IconLoader2} from "@tabler/icons-react";
+import {IconArrowLeft,IconArrowRight,IconBuildingBank,IconCheck,IconCopy,IconDownload,IconLoader2} from "@tabler/icons-react";
 import {CurrencyPairClip,tradePairAssets} from "./currency-pair-clip";
 import {
   formatOrderDate,
   formatOrderStatus,
   formatTradeAmount,
+  decimalAmount,
   isBuyDirection,
   orderStatusClass,
   receivedAmount,
@@ -18,7 +19,7 @@ import {
   type TradeItem,
 } from "./dashboard-route-copy";
 import {downloadTransactionReceipt} from "@/lib/transaction-receipt";
-import {tradeFeeSummary} from "@/lib/trade-fees";
+import {formatFeeAmount,tradeFeeSummary} from "@/lib/trade-fees";
 import {useToast} from "@/components/ui/toast";
 import {RouteEmptyState} from "./route-empty-state";
 import {useDashboardFinance} from "./dashboard-customer";
@@ -75,25 +76,15 @@ function DetailSection({kicker,title,titleId,children,aside}:{kicker:string;titl
   </section>;
 }
 
-function asNumber(value:number|string|null|undefined){
-  if(value==null||value==="")return null;
-  const number=typeof value==="number"?value:Number(value);
-  return Number.isFinite(number)?number:null;
-}
-
 function derivedExchangeRate(trade:TradeItem){
-  if(trade.exchangeRate!=null&&trade.exchangeRate!=="")return String(trade.exchangeRate);
-  const sent=asNumber(trade.sourceAmount);
-  const got=asNumber(receivedAmount(trade));
-  if(sent==null||got==null||sent===0)return null;
-  const rate=got/sent;
-  return rate.toLocaleString(undefined,{maximumFractionDigits:8});
+  return decimalAmount(trade.exchangeRate);
 }
 
 function feeRows(trade:TradeItem,buy:boolean){
   const {lines,total}=tradeFeeSummary(trade,buy);
-  const rows=lines.map(line=>({key:line.key,label:line.label,value:formatTradeAmount(line.amount,line.asset)}));
-  if(total&&lines.length>1)rows.push({key:total.key,label:total.label,value:formatTradeAmount(total.amount,total.asset)});
+  const rows=lines.map(line=>({key:line.key,label:line.label,value:formatFeeAmount(line)}));
+  if(total&&lines.length>1)rows.push({key:total.key,label:total.label,value:formatFeeAmount(total)});
+  if(!total&&lines.length)rows.push({key:"total-unconfirmed",label:"Total fees",value:"Not confirmed"});
   return rows;
 }
 
@@ -121,6 +112,7 @@ export function ActivityDetailPage({
   }
 
   const buy=isBuyDirection(trade.direction);
+  const bankFunding=trade.direction==="BANK_DEBIT";
   const destination=destinationAmountSummary(trade);
   const pair=tradePairAssets(buy,trade.sourceAsset,trade.destinationAsset);
   const network=(buy?trade.destinationNetwork:trade.sourceNetwork)?.replaceAll("_"," ");
@@ -128,9 +120,9 @@ export function ActivityDetailPage({
   const destinationNetwork=trade.destinationNetwork?.replaceAll("_"," ");
   const exchangeRate=derivedExchangeRate(trade);
   const fees=feeRows(trade,buy);
-  const quoted=asNumber(trade.quotedDestinationAmount);
-  const delivered=asNumber(receivedAmount(trade));
-  const showQuoted=quoted!=null&&delivered!=null&&quoted!==delivered;
+  const quoted=decimalAmount(trade.quotedDestinationAmount);
+  const delivered=decimalAmount(receivedAmount(trade));
+  const showQuoted=quoted!=null&&delivered!=null&&formatTradeAmount(quoted)!==formatTradeAmount(delivered);
   const hasDestination=Boolean(trade.payoutAccountName||trade.beneficiaryName||trade.beneficiaryAccountName||trade.beneficiaryAccountMask||trade.payoutAccountMask);
   const hasPricing=fees.length>0||Boolean(exchangeRate);
   const hasNetwork=Boolean(network||sourceNetwork||destinationNetwork||trade.bridgeAsset);
@@ -168,30 +160,34 @@ export function ActivityDetailPage({
   return <section className="dashboard-canvas dashboard-route-page activity-workspace activity-detail-workspace" aria-labelledby="activity-detail-title">
     <header className="sell-toolbar">
       <div>
-        <p id="activity-detail-title">{buy?"Buy":"Sell"} details</p>
+        <p id="activity-detail-title">{bankFunding?"Bank funding":buy?"Buy":"Sell"} details</p>
         <p className="sell-toolbar-hint">Amounts, fees, destination, and progress for this route.</p>
       </div>
       <div className="activity-detail-toolbar-actions">
         {receiptButton}
         <Link className="compliance-secondary sell-toolbar-action" href="/dashboard/activity"><IconArrowLeft size={16}/> All activity</Link>
-        <Link className="compliance-secondary sell-toolbar-action" href={`/dashboard/support?kind=${supportKind}&activity=${encodeURIComponent(trade.id)}&scope=${accountScope}`}>Get help with this transaction</Link>
+        <Link className="compliance-secondary sell-toolbar-action" href={bankFunding?`/dashboard/support?scope=${accountScope}`:`/dashboard/support?kind=${supportKind}&activity=${encodeURIComponent(trade.id)}&scope=${accountScope}`}>Get help with this transaction</Link>
       </div>
     </header>
 
-    <section className="activity-soft activity-detail-card" aria-label="Conversion summary">
+    {trade.reviewRequired?<p className="dashboard-history-notice" role="status">This transaction needs review. Reported amounts remain separate from any expected settlement.</p>:null}
+    {trade.note?<p className="dashboard-history-notice">{trade.note}</p>:null}
+    {trade.feeAdjustmentNote?<p className="dashboard-history-notice">{trade.feeAdjustmentNote}</p>:null}
+    <section className="activity-soft activity-detail-card" aria-label={bankFunding?"Funding request summary":"Conversion summary"}>
       <div className="buy-settlement-hero">
         <span className="activity-direction">
-          <CurrencyPairClip from={pair.from} to={pair.to} size="md"/>
+          {bankFunding?<IconBuildingBank size={30}/>:<CurrencyPairClip from={pair.from} to={pair.to} size="md"/>}
           <span className="buy-settlement-title">
             <strong>{tradeDirectionLabel(trade.direction,trade.status)}</strong>
-            <small>{trade.sourceAsset} → {trade.destinationAsset}</small>
+            <small>{bankFunding?`${trade.sourceAsset} bank debit request`:`${trade.sourceAsset} → ${trade.destinationAsset}`}</small>
           </span>
         </span>
         <span className={`activity-status ${orderStatusClass(trade.status)}`}>{formatOrderStatus(trade.status)}</span>
       </div>
       <dl className="activity-facts">
-        <Fact label="Sent">{formatTradeAmount(trade.sourceAmount,trade.sourceAsset)}</Fact>
+        <Fact label={bankFunding?"Requested":"Sent"}>{formatTradeAmount(trade.sourceAmount,trade.sourceAsset)}</Fact>
         <Fact label={destination.label}>{destination.value}</Fact>
+        {bankFunding?<><Fact label="Bank">{trade.fundingBankName}</Fact><Fact label="Account">{trade.fundingAccountMask}</Fact></>:null}
         {showQuoted?<Fact label="Quoted">{formatTradeAmount(trade.quotedDestinationAmount,trade.destinationAsset)}</Fact>:null}
         <Fact label="Date">{formatOrderDate(trade.createdAt)}</Fact>
         {trade.updatedAt&&trade.updatedAt!==trade.createdAt?<Fact label="Updated">{formatOrderDate(trade.updatedAt)}</Fact>:null}
@@ -202,7 +198,7 @@ export function ActivityDetailPage({
     {hasPricing?<DetailSection kicker="Pricing" title="Fees and rate" titleId="activity-pricing-title">
       <dl className="activity-facts">
         {fees.map(fee=><Fact key={fee.key} label={fee.label}>{fee.value}</Fact>)}
-        {exchangeRate?<Fact label="Exchange rate">1 {trade.sourceAsset} = {exchangeRate} {trade.destinationAsset}</Fact>:null}
+        {exchangeRate?<Fact label={receivedAmount(trade)!=null?"Exchange rate":"Quoted exchange rate"}>1 {trade.sourceAsset} = {exchangeRate} {trade.destinationAsset}</Fact>:null}
       </dl>
     </DetailSection>:null}
 
@@ -258,8 +254,8 @@ export function ActivityDetailPage({
       </div>
     </DetailSection>:null}
 
-    <div className="activity-detail-actions">
+    {!bankFunding?<div className="activity-detail-actions">
       <Link className="compliance-link-button" href={buy?"/dashboard/buy":"/dashboard/sell"}>{buy?"Buy again":"Sell again"}</Link>
-    </div>
+    </div>:null}
   </section>;
 }

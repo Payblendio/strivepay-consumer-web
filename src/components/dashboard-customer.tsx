@@ -2,7 +2,7 @@
 
 import {createContext,useContext,useEffect,type ReactNode} from "react";
 import type {AccountSetupState} from "@/components/dashboard-route-copy";
-import type {AccountScope} from "@/lib/account-scope";
+import {setRenderedBusinessOrganization,type AccountScope} from "@/lib/account-scope";
 import {setCustomerFetchAccountScope} from "@/lib/customer-session";
 import type {DashboardCustomer} from "@/lib/dashboard-access";
 
@@ -24,8 +24,9 @@ export function DashboardCustomerProvider({
 }:{customer:DashboardCustomer;setup?:AccountSetupState|null;accountScope?:AccountScope;canMutateFinances?:boolean;children:ReactNode}){
   useEffect(()=>{
     setCustomerFetchAccountScope(accountScope);
-    return()=>setCustomerFetchAccountScope(null);
-  },[accountScope]);
+    setRenderedBusinessOrganization(customer.businessOrganizationId??null);
+    return()=>{setCustomerFetchAccountScope(null);setRenderedBusinessOrganization(undefined);};
+  },[accountScope,customer.businessOrganizationId]);
   return <DashboardCustomerContext.Provider value={customer}>
     <DashboardSetupContext.Provider value={setup}>
       <DashboardFinanceContext.Provider value={{accountScope,canMutateFinances}}>{children}</DashboardFinanceContext.Provider>

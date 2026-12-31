@@ -15,6 +15,8 @@ export async function confirmSupportLeave(){
 let navigating=false;
 const approvedLinks=new WeakSet<HTMLAnchorElement>();
 const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};
+/** Call immediately before a full navigation after the user confirmed leaving. */
+export function allowConfirmedSupportUnload(){window.removeEventListener("beforeunload",warn);}
 const navigate=(event:MouseEvent)=>{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   const element=event.target instanceof Element?event.target:null;

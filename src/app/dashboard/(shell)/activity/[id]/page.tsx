@@ -7,14 +7,12 @@ import {
   type TradeItem,
 } from "@/components/dashboard-route-copy";
 import {accountScopeHeaders,backendJson,requireDashboardCustomer,resolveDashboardAccountScope} from "@/lib/dashboard-access";
+import {redirect} from "next/navigation";
+import {rampDetailTrade,type RampActivityDetail} from "@/lib/ramp-activity";
 
 type Params={params:Promise<{id:string}>};
 
 type DirectTimeline={id:string;status:string;eventSubtype?:string|null;occurredAt:string};
-type DirectDetail={id:string;direction:string;status:string;fiatCurrency?:string;fiatAmount?:number|string;cryptoAsset?:string;cryptoAmount?:number|string;network?:string;feeCurrency?:string;providerFeeAmount?:number|string;merchantFeeAmount?:number|string;exchangeRate?:number|string;blockchainHash?:string;transferReference?:string;occurredAt?:string;createdAt:string;updatedAt?:string;settlementWalletAddress?:string;sendingAddress?:string;receivingAddress?:string;payoutAccountId?:string;payoutAccountName?:string;payoutAccountMask?:string;recipientType?:string;beneficiaryName?:string;beneficiaryAccountName?:string;beneficiaryCurrency?:string;beneficiaryAccountMask?:string};
-
-function mapDirect(item:DirectDetail):TradeItem{const fiat=item.fiatCurrency||item.beneficiaryCurrency;return {id:item.id,status:item.status,createdAt:item.occurredAt??item.createdAt,updatedAt:item.updatedAt,direction:item.direction,sourceAsset:item.direction==="FIAT_TO_CRYPTO"?fiat:item.cryptoAsset,sourceNetwork:item.direction==="CRYPTO_TO_FIAT"?item.network:null,sourceAmount:item.direction==="FIAT_TO_CRYPTO"?item.fiatAmount:item.cryptoAmount,destinationAsset:item.direction==="FIAT_TO_CRYPTO"?item.cryptoAsset:fiat,destinationNetwork:item.direction==="FIAT_TO_CRYPTO"?item.network:null,deliveredAmount:item.direction==="FIAT_TO_CRYPTO"?item.cryptoAmount:item.fiatAmount,activityKind:"DIRECT",providerFeeAmount:item.providerFeeAmount,merchantFeeAmount:item.merchantFeeAmount,feeCurrency:item.feeCurrency,exchangeRate:item.exchangeRate,blockchainHash:item.blockchainHash,transferReference:item.transferReference,occurredAt:item.occurredAt,settlementWalletAddress:item.settlementWalletAddress,sendingAddress:item.sendingAddress,receivingAddress:item.receivingAddress,payoutAccountId:item.payoutAccountId,payoutAccountName:item.payoutAccountName,payoutAccountMask:item.payoutAccountMask,recipientType:item.recipientType,beneficiaryName:item.beneficiaryName,beneficiaryAccountName:item.beneficiaryAccountName,beneficiaryCurrency:item.beneficiaryCurrency||item.fiatCurrency,beneficiaryAccountMask:item.beneficiaryAccountMask};}
-
 function mapDirectTimeline(events:DirectTimeline[]):TimelineEvent[]{
   return events.map(event=>({
     id:event.id,
@@ -44,10 +42,10 @@ export default async function ActivityDetailDashboardPage({params}:Params){
   }
 
   const [directResponse,directTimeline]=await Promise.all([
-    backendJson<DirectDetail>(token,`/v1/account-activity/${encodeURIComponent(id)}`,headers),
+    backendJson<RampActivityDetail>(token,`/v1/account-activity/${encodeURIComponent(id)}`,headers),
     backendJson<DirectTimeline[]>(token,`/v1/account-activity/${encodeURIComponent(id)}/timeline`,headers),
   ]);
-  const direct=directResponse.ok&&directResponse.value?.id?mapDirect(directResponse.value):null;
+  const direct=directResponse.ok&&directResponse.value?.id?rampDetailTrade(directResponse.value):null;
   if(direct){
     return <><TransactionRealtimeRefresh scope={scope}/><ActivityDetailPage trade={direct} supportKind="RAMP" timeline={mapDirectTimeline(Array.isArray(directTimeline.value)?directTimeline.value:[])} available/></>;
   }
@@ -57,6 +55,15 @@ export default async function ActivityDetailDashboardPage({params}:Params){
     backendJson<DirectTimeline[]>(token,`/v1/conversions/${encodeURIComponent(id)}/timeline`,headers),
   ]);
   const conversion=conversionResponse.ok&&conversionResponse.value?.id?tradesFromConversions([conversionResponse.value])[0]:null;
+  if(!conversion){
+    const funding=await backendJson<{id:string;status:string;sourceAsset:string;sourceAmount:number|string;bankName?:string;accountMask?:string;createdAt:string;updatedAt?:string;reviewRequired?:boolean;note?:string;canonicalActivityId?:string}>(token,`/v1/activity/bank-debits/${encodeURIComponent(id)}`,headers);
+    if(funding.ok&&funding.value?.id){
+      const value=funding.value;
+      if(value.canonicalActivityId&&value.canonicalActivityId!==id)redirect(`/dashboard/activity/${encodeURIComponent(value.canonicalActivityId)}`);
+      return <><TransactionRealtimeRefresh scope={scope}/><ActivityDetailPage trade={{...value,direction:"BANK_DEBIT",activityKind:"BANK_DEBIT",destinationAmountBasis:"UNKNOWN",fundingBankName:value.bankName,fundingAccountMask:value.accountMask}} timeline={[]} available/></>;
+    }
+    if(!funding.ok&&![400,404].includes(funding.status))return <ActivityDetailPage trade={null} timeline={[]} available={false}/>;
+  }
   const listFailed=!directResponse.ok&&![400,404].includes(directResponse.status)&&tradeResponse.status!==404&&tradeResponse.status!==400;
   const notFound=!conversion&&[400,404].includes(tradeResponse.status)&&[400,404].includes(directResponse.status)&&[400,404].includes(conversionResponse.status);
 

@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/notifications/rate-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rates"];
+        put: operations["rates_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/notifications/preferences": {
         parameters: {
             query?: never;
@@ -27,8 +43,24 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put: operations["preferences"];
+        get: operations["preferences"];
+        put: operations["preferences_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notifications/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["categories"];
+        put: operations["categories_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -116,6 +148,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/transactions/{order}/fee/allocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["orderFee"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/transactions/{order}/costs/{cost}/allocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["orderCost"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/transactions/{id}/costs/{costId}/valuation": {
         parameters: {
             query?: never;
@@ -189,6 +253,22 @@ export interface paths {
         };
         get?: never;
         put: operations["roles"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rate-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put: operations["put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -301,6 +381,38 @@ export interface paths {
         };
         get?: never;
         put: operations["valueAutomaticCost"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/automatic-conversions/{conversion}/costs/{cost}/allocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["automaticCost"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/automatic-conversions/{conversion}/costs/{cost}/actual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["automaticActual"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1626,6 +1738,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/data-deletion/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email a link to confirm deleting selected data while keeping the account open */
+        post: operations["request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/data-deletion/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a data deletion request using the emailed link */
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/account-type": {
         parameters: {
             query?: never;
@@ -1636,6 +1782,57 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["accountType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/account-deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close the signed-in account after confirming the password */
+        post: operations["delete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/account-deletion/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email a deletion confirmation link without revealing whether the email is registered */
+        post: operations["request_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/account-deletion/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close an account using the emailed confirmation link */
+        post: operations["confirm_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1978,6 +2175,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/settlement-bridge-contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post: operations["approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/settlement-bridge-contracts/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revoke_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/runtime/operational-alerts/{id}/acknowledge": {
         parameters: {
             query?: never;
@@ -2020,6 +2249,38 @@ export interface paths {
         get: operations["admins"];
         put?: never;
         post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rate-alerts/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["test_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rate-alerts/force": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["force"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2147,7 +2408,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["confirm"];
+        post: operations["confirm_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2212,6 +2473,86 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["publishDailyMajors"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/data-deletions/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/data-deletions/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["customers"];
+        put?: never;
+        post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customers/{id}/account/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["change_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customers/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["bulk"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2307,7 +2648,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["revoke_1"];
+        post: operations["revoke_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2346,6 +2687,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/account-deletions/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["complete_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/onboarding/local-profile": {
         parameters: {
             query?: never;
@@ -2369,7 +2726,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["preferences_1"];
+        get: operations["preferences_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2497,7 +2854,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2778,6 +3135,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/market-rates/{asset}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["marketRateHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/linked-bank-accounts": {
         parameters: {
             query?: never;
@@ -2850,6 +3223,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["coverage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/corporate/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3137,7 +3526,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3361,7 +3750,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3530,6 +3919,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/runtime/worker": {
         parameters: {
             query?: never;
@@ -3618,6 +4023,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["reconciliationItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rate-alerts/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["runs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/rate-alerts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preview_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3914,6 +4351,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/notifications/deliveries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["delivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/networks": {
         parameters: {
             query?: never;
@@ -4074,14 +4527,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/customers": {
+    "/v1/admin/data-deletions": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["customers"];
+        get: operations["list_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4114,6 +4567,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["customerMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customers/{id}/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/customers/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["customerStats"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4298,6 +4783,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/account-deletions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_8"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/activity": {
         parameters: {
             query?: never;
@@ -4306,6 +4807,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["activity_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/activity/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["activitySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/activity/bank-debits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bankDebitActivity"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4436,7 +4969,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["revoke_2"];
+        delete: operations["revoke_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4463,12 +4996,24 @@ export interface components {
             addressType?: string;
             vasp?: string;
         };
+        RatePatch: {
+            enabled?: boolean;
+            assets?: {
+                [key: string]: boolean;
+            };
+        };
         Route: {
             email?: boolean;
             sms?: boolean;
             push?: boolean;
             phone?: string;
             pushTarget?: string;
+        };
+        CategoryPatch: {
+            push?: boolean;
+            categories?: {
+                [key: string]: boolean;
+            };
         };
         BankLink: {
             status?: string;
@@ -4552,9 +5097,13 @@ export interface components {
             /** Format: date-time */
             lastUsedAt?: string;
         };
-        CostValuation: {
+        Review: {
+            /** Format: decimal */
+            amount?: string;
             currency?: string;
-            amount?: number;
+            costPayer?: string;
+            revenueBasis?: string;
+            evidenceReference?: string;
             reason?: string;
         };
         TransactionCharge: {
@@ -4562,23 +5111,32 @@ export interface components {
             feeRuleId?: string;
             direction?: string;
             paymentMethod?: string;
-            basisAmount?: number;
-            percentageRate?: number;
-            fixedAmount?: number;
-            minimumAmount?: number;
+            /** Format: decimal */
+            basisAmount?: string;
+            /** Format: decimal */
+            percentageRate?: string;
+            /** Format: decimal */
+            fixedAmount?: string;
+            /** Format: decimal */
+            minimumAmount?: string;
             feeAsset?: string;
-            chargedAmount?: number;
+            /** Format: decimal */
+            chargedAmount?: string;
             status?: string;
+            revenueBasis?: string;
         };
         TransactionCost: {
             /** Format: uuid */
             id?: string;
             type?: string;
             asset?: string;
-            actualAmount?: number;
+            /** Format: decimal */
+            actualAmount?: string | null;
             valuationCurrency?: string;
-            valuationAmount?: number;
+            /** Format: decimal */
+            valuationAmount?: string | null;
             status?: string;
+            costPayer?: string;
         };
         TransactionEconomics: {
             /** Format: uuid */
@@ -4586,7 +5144,17 @@ export interface components {
             valuationStatus?: string;
             fee?: components["schemas"]["TransactionCharge"];
             costs?: components["schemas"]["TransactionCost"][];
-            realizedProfit?: number;
+            /** Format: decimal */
+            realizedProfit?: string | null;
+            /** Format: decimal */
+            netCommission?: string | null;
+            /** Format: decimal */
+            platformPaidCosts?: string | null;
+        };
+        CostValuation: {
+            currency?: string;
+            amount?: number;
+            reason?: string;
         };
         UpdateRole: {
             name?: string;
@@ -4619,6 +5187,33 @@ export interface components {
         Roles: {
             roles?: string[];
             reason?: string;
+        };
+        SettingPatch: {
+            enabled?: boolean;
+            mode?: string;
+            morning?: string;
+            evening?: string;
+            /** Format: int32 */
+            intervalHours?: number;
+            windowStart?: string;
+            windowEnd?: string;
+            assets?: string[];
+            reason?: string;
+        };
+        Settings: {
+            enabled?: boolean;
+            mode?: string;
+            morning?: string;
+            evening?: string;
+            /** Format: int32 */
+            intervalHours?: number;
+            windowStart?: string;
+            windowEnd?: string;
+            assets?: string[];
+            /** Format: int32 */
+            revision?: number;
+            /** Format: date-time */
+            updatedAt?: string;
         };
         NetworkUpdate: {
             name?: string;
@@ -4655,9 +5250,12 @@ export interface components {
             sourceAsset?: string;
             destinationAsset?: string;
             paymentMethod?: string;
-            percentageRate?: number;
-            fixedAmount?: number;
-            minimumAmount?: number;
+            /** Format: decimal */
+            percentageRate?: string;
+            /** Format: decimal */
+            fixedAmount?: string;
+            /** Format: decimal */
+            minimumAmount?: string;
             feeAsset?: string;
             reason?: string;
             feeOpType?: string;
@@ -4672,9 +5270,12 @@ export interface components {
             sourceAsset?: string;
             destinationAsset?: string;
             paymentMethod?: string;
-            percentageRate?: number;
-            fixedAmount?: number;
-            minimumAmount?: number;
+            /** Format: decimal */
+            percentageRate?: string;
+            /** Format: decimal */
+            fixedAmount?: string;
+            /** Format: decimal */
+            minimumAmount?: string;
             feeAsset?: string;
             active?: boolean;
             syncStatus?: string;
@@ -4689,7 +5290,8 @@ export interface components {
             reason?: string;
         };
         NgnMarkupView: {
-            markupPercent?: number;
+            /** Format: decimal */
+            markupPercent?: string;
             /** Format: date-time */
             updatedAt?: string;
             /** Format: uuid */
@@ -4717,6 +5319,8 @@ export interface components {
             valuationNgn?: number;
             evidenceReference?: string;
             reason?: string;
+            currency?: string;
+            amount?: number;
         };
         Cost: {
             /** Format: uuid */
@@ -4724,14 +5328,19 @@ export interface components {
             type?: string;
             provider?: string;
             asset?: string;
-            quotedAmount?: number;
-            actualAmount?: number;
+            /** Format: decimal */
+            quotedAmount?: string | null;
+            /** Format: decimal */
+            actualAmount?: string | null;
             valuationCurrency?: string;
-            valuationAmount?: number;
+            /** Format: decimal */
+            valuationAmount?: string | null;
             evidenceReference?: string;
             status?: string;
             /** Format: date-time */
             createdAt?: string;
+            costPayer?: string;
+            revenueBasis?: string;
         };
         AssetUpdate: {
             name?: string;
@@ -4800,7 +5409,8 @@ export interface components {
         };
         Fee: {
             asset?: string;
-            amount?: number;
+            /** Format: decimal */
+            amount?: string;
             status?: string;
         };
         Leg: {
@@ -4824,11 +5434,14 @@ export interface components {
             direction?: string;
             sourceAsset?: string;
             sourceNetwork?: string;
-            sourceAmount?: number;
+            /** Format: decimal */
+            sourceAmount?: string;
             destinationAsset?: string;
             destinationNetwork?: string;
-            quotedDestinationAmount?: number;
-            deliveredAmount?: number;
+            /** Format: decimal */
+            quotedDestinationAmount?: string;
+            /** Format: decimal */
+            deliveredAmount?: string | null;
             legs?: components["schemas"]["Leg"][];
             fees?: components["schemas"]["Fee"][];
         };
@@ -4962,24 +5575,40 @@ export interface components {
             sourceAmount?: number;
             destinationAsset?: string;
             destinationNetwork?: string;
+            paymentMethod?: string;
         };
         Quote: {
             /** Format: uuid */
             id?: string;
             sourceAsset?: string;
-            sourceAmount?: number;
+            /** Format: decimal */
+            sourceAmount?: string;
             destinationAsset?: string;
             destinationNetwork?: string;
-            destinationAmount?: number;
-            minimumDestinationAmount?: number;
+            /** Format: decimal */
+            destinationAmount?: string;
+            /** Format: decimal */
+            minimumDestinationAmount?: string | null;
             routeType?: string;
-            customerFee?: number;
-            customerFeePercent?: number;
+            /** Format: decimal */
+            customerFee?: string | null;
+            /** Format: decimal */
+            customerFeePercent?: string | null;
             /** Format: date-time */
             expiresAt?: string;
             pricingMode?: string;
-            networkFee?: number;
+            /** Format: decimal */
+            networkFee?: string | null;
             networkFeeAsset?: string;
+            /** Format: decimal */
+            merchantFeeEstimate?: string | null;
+            /** Format: decimal */
+            providerFeeEstimate?: string | null;
+            feeCurrency?: string;
+            feeEstimateRelationship?: string;
+            paymentMethod?: string;
+            personalized?: boolean;
+            networkFeeIncluded?: boolean;
         };
         CreateSellQuote: {
             sourceAsset?: string;
@@ -5159,6 +5788,7 @@ export interface components {
             token?: string;
             platform?: string;
             deviceLabel?: string;
+            timeZone?: string;
         };
         PushDevice: {
             /** Format: uuid */
@@ -5201,7 +5831,8 @@ export interface components {
             id?: string;
             providerProcessId?: string;
             status?: string;
-            amount?: number;
+            /** Format: decimal */
+            amount?: string;
             currency?: string;
         };
         LinkedBankProfile: {
@@ -5346,6 +5977,7 @@ export interface components {
         };
         Refresh: {
             refreshToken?: string;
+            requestId?: string;
         };
         Reset: {
             token?: string;
@@ -5393,11 +6025,36 @@ export interface components {
             /** Format: int64 */
             verificationExpiresInSeconds?: number;
         };
+        Web: {
+            email?: string;
+            categories?: string[];
+            note?: string;
+        };
+        Confirm: {
+            token?: string;
+        };
+        Confirmation: {
+            /** Format: uuid */
+            requestId?: string;
+            categories?: string[];
+        };
         AccountType: {
             accountType?: string;
         };
         AccountTypeResult: {
             accountType?: string;
+        };
+        InApp: {
+            password?: string;
+            reason?: string;
+        };
+        Closure: {
+            /** Format: uuid */
+            requestId?: string;
+            /** Format: date-time */
+            closedAt?: string;
+            /** Format: date-time */
+            retentionUntil?: string;
         };
         TotpSetup: {
             enabled?: boolean;
@@ -5486,6 +6143,36 @@ export interface components {
             adminId?: string;
             priority?: string;
         };
+        Approval: {
+            provider?: string;
+            asset?: string;
+            network?: string;
+            environment?: string;
+            contract?: string;
+            evidenceType?: string;
+            evidenceReference?: string;
+            reason?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        Proof: {
+            provider?: string;
+            asset?: string;
+            network?: string;
+            environment?: string;
+            observedContract?: string;
+            /** Format: uuid */
+            proofId?: string;
+            approvedContract?: string;
+            evidenceType?: string;
+            evidenceReference?: string;
+            /** Format: date-time */
+            reviewedAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            status?: string;
+            reason?: string;
+        };
         CreateRole: {
             slug?: string;
             name?: string;
@@ -5496,6 +6183,22 @@ export interface components {
             displayName?: string;
             password?: string;
             roles?: string[];
+        };
+        Audience: {
+            countries?: string[];
+            currencies?: string[];
+            assets?: string[];
+            recipients?: string[];
+        };
+        Force: {
+            audience?: components["schemas"]["Audience"];
+            respectWindow?: boolean;
+            title?: string;
+            closingLine?: string;
+            reason?: string;
+            idempotencyKey?: string;
+            previewToken?: string;
+            dryRun?: boolean;
         };
         WebhookEndpointCreate: {
             url?: string;
@@ -5607,6 +6310,39 @@ export interface components {
             deletedTransactionFees?: number;
             /** Format: int32 */
             deletedCostComponents?: number;
+        };
+        Note: {
+            note?: string;
+        };
+        AdminBusiness: {
+            legalName?: string;
+            registrationNumber?: string;
+            country?: string;
+        };
+        NewCustomer: {
+            email?: string;
+            givenName?: string;
+            familyName?: string;
+            country?: string;
+            phoneE164?: string;
+            accountType?: string;
+            business?: components["schemas"]["AdminBusiness"];
+        };
+        AdminCreated: {
+            /** Format: uuid */
+            customerId?: string;
+            email?: string;
+            accountType?: string;
+        };
+        StatusChange: {
+            status?: string;
+            reason?: string;
+        };
+        Bulk: {
+            action?: string;
+            ids?: string[];
+            reason?: string;
+            blockDomains?: boolean;
         };
         JsonNodeView: {
             payload?: string;
@@ -5812,6 +6548,8 @@ export interface components {
             featured?: boolean;
             routeToken?: boolean;
             networks?: components["schemas"]["Network"][];
+            ngnBuyNetworks?: components["schemas"]["Network"][];
+            ngnSellNetworks?: components["schemas"]["Network"][];
         };
         Country: {
             code?: string;
@@ -5829,6 +6567,19 @@ export interface components {
             name?: string;
             /** Format: int32 */
             decimalPlaces?: number;
+        };
+        Context: {
+            workspaces?: components["schemas"]["Workspace"][];
+            personalAvailable?: boolean;
+            /** Format: uuid */
+            boundOrganizationId?: string;
+        };
+        Workspace: {
+            /** Format: uuid */
+            organizationId?: string;
+            legalName?: string;
+            role?: string;
+            companyStatus?: string;
         };
         ServiceProvider: {
             assertionConsumerUrl?: string;
@@ -5854,6 +6605,7 @@ export interface components {
             role?: string;
             /** Format: date-time */
             expiresAt?: string;
+            existingAccount?: boolean;
         };
         Conversion: {
             /** Format: uuid */
@@ -5862,16 +6614,24 @@ export interface components {
             status?: string;
             sourceAsset?: string;
             sourceNetwork?: string;
-            grossSourceAmount?: number;
+            /** Format: decimal */
+            grossSourceAmount?: string | null;
             destinationAsset?: string;
             destinationNetwork?: string;
-            quotedDestinationAmount?: number;
-            netDestinationAmount?: number;
-            exchangeRate?: number;
-            customerFeeAmount?: number;
-            exchangeFeeAmount?: number;
-            withdrawalFeeAmount?: number;
-            bankPayoutFeeAmount?: number;
+            /** Format: decimal */
+            quotedDestinationAmount?: string | null;
+            /** Format: decimal */
+            netDestinationAmount?: string | null;
+            /** Format: decimal */
+            exchangeRate?: string | null;
+            /** Format: decimal */
+            customerFeeAmount?: string | null;
+            /** Format: decimal */
+            exchangeFeeAmount?: string | null;
+            /** Format: decimal */
+            withdrawalFeeAmount?: string | null;
+            /** Format: decimal */
+            bankPayoutFeeAmount?: string | null;
             /** Format: date-time */
             createdAt?: string;
             /** Format: date-time */
@@ -5891,6 +6651,22 @@ export interface components {
             withdrawalReference?: string;
             depositReference?: string;
             blockchainHash?: string;
+            /** Format: decimal */
+            settledDestinationAmount?: string | null;
+            amountBasis?: string;
+            reviewRequired?: boolean;
+            customerFeeCurrency?: string;
+            exchangeFeeCurrency?: string;
+            withdrawalFeeCurrency?: string;
+            /** Format: decimal */
+            bridgeTransferAmount?: string | null;
+            /** Format: decimal */
+            quotedWithdrawalFeeAmount?: string | null;
+            failureCode?: string;
+            /** Format: decimal */
+            unroundedCustomerFeeAmount?: string | null;
+            /** Format: decimal */
+            customerFeeRoundingAdjustmentAmount?: string | null;
         };
         Timeline: {
             /** Format: uuid */
@@ -6058,6 +6834,10 @@ export interface components {
             deadBusinessWebhookDeliveries?: number;
             /** Format: int64 */
             exhaustedNotificationDeliveries?: number;
+            /** Format: int64 */
+            unsafeSettlementEnvironments?: number;
+            /** Format: int64 */
+            unverifiedSettlementRoutes?: number;
         };
         AlertView: {
             /** Format: uuid */
@@ -6150,6 +6930,39 @@ export interface components {
             expiresAt?: string;
             freshness?: string;
         };
+        DeliveryView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            notificationId?: string;
+            channel?: string;
+            destination?: string;
+            status?: string;
+            /** Format: int32 */
+            attempts?: number;
+            /** Format: date-time */
+            nextAttemptAt?: string;
+            /** Format: date-time */
+            deliveredAt?: string;
+            lastError?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            partyId?: string;
+            type?: string;
+            category?: string;
+            title?: string;
+            message?: string;
+            relatedType?: string;
+            /** Format: uuid */
+            relatedId?: string;
+            devicePlatform?: string;
+            deviceLabel?: string;
+        };
+        DeliveryDetail: {
+            delivery?: components["schemas"]["DeliveryView"];
+            deliveries?: components["schemas"]["DeliveryView"][];
+        };
         FeeReport: {
             /** Format: date-time */
             from?: string;
@@ -6164,9 +6977,31 @@ export interface components {
             asset?: string;
             /** Format: int64 */
             transactions?: number;
-            feeRevenue?: number;
-            providerCosts?: number;
-            realizedProfit?: number;
+            /** Format: decimal */
+            feeRevenue?: string | null;
+            /** Format: decimal */
+            providerCosts?: string | null;
+            /** Format: decimal */
+            realizedProfit?: string | null;
+        };
+        AdminRequest: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            partyId?: string;
+            status?: string;
+            categories?: string[];
+            note?: string;
+            email?: string;
+            customerName?: string;
+            /** Format: date-time */
+            requestedAt?: string;
+            /** Format: date-time */
+            confirmedAt?: string;
+            /** Format: date-time */
+            completedAt?: string;
+            completedBy?: string;
+            adminNote?: string;
         };
         Alert: {
             /** Format: uuid */
@@ -6215,21 +7050,72 @@ export interface components {
             displayName?: string;
             permissions?: string[];
         };
+        Day: {
+            /** Format: date */
+            day?: string;
+            /** Format: int64 */
+            buy?: number;
+            /** Format: int64 */
+            sell?: number;
+            /** Format: int64 */
+            fundingRequests?: number;
+        };
+        Summary: {
+            /** Format: date-time */
+            generatedAt?: string;
+            /** Format: int32 */
+            days?: number;
+            timezone?: string;
+            /** Format: int64 */
+            total?: number;
+            daily?: components["schemas"]["Day"][];
+            /** Format: int64 */
+            fundingRequests?: number;
+        };
+        Detail: {
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            status?: string;
+            sourceAsset?: string;
+            /** Format: decimal */
+            sourceAmount?: string;
+            bankName?: string;
+            accountMask?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            reviewRequired?: boolean;
+            note?: string;
+            /** Format: uuid */
+            canonicalActivityId?: string;
+            canonicalActivityKind?: string;
+        };
         RampTransaction: {
             /** Format: uuid */
             id?: string;
             direction?: string;
             status?: string;
             fiatCurrency?: string;
-            fiatAmount?: number;
+            /** Format: decimal */
+            fiatAmount?: string;
             cryptoAsset?: string;
-            cryptoAmount?: number;
+            /** Format: decimal */
+            cryptoAmount?: string | null;
             network?: string;
             feeCurrency?: string;
-            feeAmount?: number;
+            /** Format: decimal */
+            feeAmount?: string | null;
             blockchainTransactionId?: string;
             /** Format: date-time */
             updatedAt?: string;
+            /** Format: decimal */
+            settledFiatAmount?: string | null;
+            /** Format: decimal */
+            settledCryptoAmount?: string | null;
+            /** Format: date-time */
+            settlementConfirmedAt?: string;
         };
         TransactionDetail: {
             /** Format: uuid */
@@ -6237,14 +7123,19 @@ export interface components {
             direction?: string;
             status?: string;
             fiatCurrency?: string;
-            fiatAmount?: number;
+            /** Format: decimal */
+            fiatAmount?: string;
             cryptoAsset?: string;
-            cryptoAmount?: number;
+            /** Format: decimal */
+            cryptoAmount?: string | null;
             network?: string;
             feeCurrency?: string;
-            providerFeeAmount?: number;
-            merchantFeeAmount?: number;
-            exchangeRate?: number;
+            /** Format: decimal */
+            providerFeeAmount?: string | null;
+            /** Format: decimal */
+            merchantFeeAmount?: string | null;
+            /** Format: decimal */
+            exchangeRate?: string | null;
             blockchainHash?: string;
             transferReference?: string;
             /** Format: date-time */
@@ -6265,6 +7156,19 @@ export interface components {
             beneficiaryAccountName?: string;
             beneficiaryCurrency?: string;
             beneficiaryAccountMask?: string;
+            /** Format: decimal */
+            settledFiatAmount?: string | null;
+            /** Format: decimal */
+            settledCryptoAmount?: string | null;
+            /** Format: date-time */
+            settlementConfirmedAt?: string;
+            amountBasis?: string;
+            /** Format: decimal */
+            reportedFeeAmount?: string | null;
+            /** Format: decimal */
+            totalFeeAmount?: string | null;
+            feeRelationship?: string;
+            merchantFeeCurrency?: string;
         };
         TransactionStatus: {
             /** Format: uuid */
@@ -6273,6 +7177,37 @@ export interface components {
             eventSubtype?: string;
             /** Format: date-time */
             occurredAt?: string;
+        };
+        CustomerActivityItem: {
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            direction?: string;
+            status?: string;
+            sourceAsset?: string;
+            /** Format: decimal */
+            sourceAmount?: string | null;
+            destinationAsset?: string;
+            /** Format: decimal */
+            destinationAmount?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: decimal */
+            expectedDestinationAmount?: string | null;
+            amountBasis?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            reviewRequired?: boolean;
+        };
+        CustomerActivityPage: {
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+            items?: components["schemas"]["CustomerActivityItem"][];
+            statuses?: string[];
         };
     };
     responses: never;
@@ -6439,7 +7374,240 @@ export interface operations {
             };
         };
     };
+    rates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    rates_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Route"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    preferences_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6450,9 +7618,9 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "sms": false,
+                 *       "push": false,
                  *       "email": true,
-                 *       "push": false
+                 *       "sms": false
                  *     }
                  */
                 "application/json": components["schemas"]["Route"];
@@ -6466,6 +7634,164 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Route"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    categories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    categories_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Bad Request */
@@ -6998,10 +8324,10 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "asset": "BTC",
                  *       "thresholdNgn": 100000,
-                 *       "address": "bc1q7example4postman9destination2x6n0",
-                 *       "network": "BITCOIN"
+                 *       "asset": "BTC",
+                 *       "network": "BITCOIN",
+                 *       "address": "bc1q7example4postman9destination2x6n0"
                  *     }
                  */
                 "application/json": components["schemas"]["Preference"];
@@ -7094,6 +8420,169 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BankAccount"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    orderFee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Review"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransactionEconomics"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    orderCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order: string;
+                cost: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Review"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransactionEconomics"];
                 };
             };
             /** @description Bad Request */
@@ -7500,6 +8989,160 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Settings"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Settings"];
+                };
             };
             /** @description Bad Request */
             400: {
@@ -8033,14 +9676,14 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "rate": 1785.42,
-                 *       "baseCurrency": "EUR",
-                 *       "evidenceReference": "market-close-2026-08-28",
                  *       "reason": "Local sandbox rate fixture",
-                 *       "expiresAt": "2026-08-28T13:00:00Z",
-                 *       "source": "Treasury market feed",
+                 *       "evidenceReference": "market-close-2026-08-28",
+                 *       "baseCurrency": "EUR",
+                 *       "rate": 1785.42,
+                 *       "quoteCurrency": "NGN",
                  *       "observedAt": "2026-08-28T12:00:00Z",
-                 *       "quoteCurrency": "NGN"
+                 *       "source": "Treasury market feed",
+                 *       "expiresAt": "2026-08-28T13:00:00Z"
                  *     }
                  */
                 "application/json": components["schemas"]["Request"];
@@ -8361,6 +10004,170 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AutomaticCostValuation"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cost"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    automaticCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversion: string;
+                cost: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Review"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Cost"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    automaticActual: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversion: string;
+                cost: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Review"];
             };
         };
         responses: {
@@ -9090,8 +10897,8 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "destinationId": "{{destinationId}}",
-                 *       "quoteId": "{{quoteId}}"
+                 *       "quoteId": "{{quoteId}}",
+                 *       "destinationId": "{{destinationId}}"
                  *     }
                  */
                 "application/json": components["schemas"]["CreateOrder"];
@@ -10460,10 +12267,10 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "destinationNetwork": "BITCOIN",
                  *       "destinationAsset": "BTC",
-                 *       "sourceAmount": 2500,
-                 *       "sourceAsset": "EUR"
+                 *       "destinationNetwork": "BITCOIN",
+                 *       "sourceAsset": "EUR",
+                 *       "sourceAmount": 2500
                  *     }
                  */
                 "application/json": components["schemas"]["CreateQuote"];
@@ -10547,10 +12354,10 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "sourceNetwork": "ETHEREUM",
-                 *       "sourceAmount": 1.25,
+                 *       "destinationFiat": "EUR",
                  *       "sourceAsset": "ETH",
-                 *       "destinationFiat": "EUR"
+                 *       "sourceAmount": 1.25,
+                 *       "sourceNetwork": "ETHEREUM"
                  *     }
                  */
                 "application/json": components["schemas"]["CreateSellQuote"];
@@ -10792,11 +12599,11 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "email": "ada.okafor@example.com",
                  *       "country": "NG",
-                 *       "givenName": "Ada",
+                 *       "email": "ada.okafor@example.com",
+                 *       "phoneE164": "+2348012345678",
                  *       "familyName": "Okafor",
-                 *       "phoneE164": "+2348012345678"
+                 *       "givenName": "Ada"
                  *     }
                  */
                 "application/json": components["schemas"]["RegisterPerson"];
@@ -10880,12 +12687,12 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "legalName": "Northstar Imports Limited",
-                 *       "ownerEmail": "ada.okafor@northstar.example",
                  *       "country": "NG",
-                 *       "ownerFamilyName": "Okafor",
+                 *       "ownerEmail": "ada.okafor@northstar.example",
+                 *       "legalName": "Northstar Imports Limited",
+                 *       "registrationNumber": "RC-1847291",
                  *       "ownerGivenName": "Ada",
-                 *       "registrationNumber": "RC-1847291"
+                 *       "ownerFamilyName": "Okafor"
                  *     }
                  */
                 "application/json": components["schemas"]["RegisterOrganization"];
@@ -10971,8 +12778,8 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "destinationId": "{{destinationId}}",
-                 *       "quoteId": "{{quoteId}}"
+                 *       "quoteId": "{{quoteId}}",
+                 *       "destinationId": "{{destinationId}}"
                  *     }
                  */
                 "application/json": components["schemas"]["CreateOrder"];
@@ -13165,8 +14972,8 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "accountName": "Ada Okafor",
                  *       "bankCode": "058",
+                 *       "accountName": "Ada Okafor",
                  *       "accountNumber": "0123456789"
                  *     }
                  */
@@ -13737,11 +15544,11 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "network": "BITCOIN",
-                 *       "addressType": "NON_CUSTODIAL",
                  *       "vasp": "SELF_HOSTED",
-                 *       "asset": "BTC",
-                 *       "address": "bc1q7example4postman9destination2x6n0"
+                 *       "addressType": "NON_CUSTODIAL",
+                 *       "network": "BITCOIN",
+                 *       "address": "bc1q7example4postman9destination2x6n0",
+                 *       "asset": "BTC"
                  *     }
                  */
                 "application/json": components["schemas"]["CryptoDestination"];
@@ -13825,11 +15632,11 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "accountName": "Ada Okafor",
-                 *       "currency": "NGN",
                  *       "country": "NG",
-                 *       "bankCode": "058",
-                 *       "accountNumber": "0123456789"
+                 *       "currency": "NGN",
+                 *       "accountName": "Ada Okafor",
+                 *       "accountNumber": "0123456789",
+                 *       "bankCode": "058"
                  *     }
                  */
                 "application/json": components["schemas"]["BankDestination"];
@@ -14385,9 +16192,9 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "metadataUrl": "https://idp.northstar.example/federationmetadata/2007-06/federationmetadata.xml",
-                 *       "allowedEmailDomain": "northstar.example",
                  *       "jitProvisioning": true,
+                 *       "allowedEmailDomain": "northstar.example",
+                 *       "metadataUrl": "https://idp.northstar.example/federationmetadata/2007-06/federationmetadata.xml",
                  *       "providerType": "MICROSOFT_ENTRA_ID"
                  *     }
                  */
@@ -14703,18 +16510,18 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "annualIncomeRange": "FROM_50K_TO_100K",
-                 *       "dateOfBirth": "1990-04-18",
-                 *       "bvn": "22233344455",
-                 *       "email": "ada.okafor@example.com",
-                 *       "targetAddress": "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
                  *       "lastName": "Okafor",
-                 *       "country": "NG",
-                 *       "investmentObjective": "GROWTH",
-                 *       "firstName": "Ada",
-                 *       "targetAddressVasp": "SELF_HOSTED",
+                 *       "targetAddress": "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+                 *       "email": "ada.okafor@example.com",
+                 *       "bvn": "22233344455",
+                 *       "dateOfBirth": "1990-04-18",
+                 *       "annualIncomeRange": "FROM_50K_TO_100K",
+                 *       "phone": "+2348012345678",
                  *       "targetAddressType": "NON_CUSTODIAL",
-                 *       "phone": "+2348012345678"
+                 *       "targetAddressVasp": "SELF_HOSTED",
+                 *       "firstName": "Ada",
+                 *       "investmentObjective": "GROWTH",
+                 *       "country": "NG"
                  *     }
                  */
                 "application/json": components["schemas"]["CreateUser"];
@@ -15423,12 +17230,12 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "givenName": "Chidi",
-                 *       "country": "NG",
                  *       "familyName": "Nwosu",
-                 *       "token": "{{invitationToken}}",
+                 *       "country": "NG",
+                 *       "givenName": "Chidi",
+                 *       "phone": "+2348098765432",
                  *       "password": "Correction404@",
-                 *       "phone": "+2348098765432"
+                 *       "token": "{{invitationToken}}"
                  *     }
                  */
                 "application/json": components["schemas"]["Accept"];
@@ -15674,12 +17481,12 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "givenName": "Ada",
-                 *       "country": "NG",
-                 *       "familyName": "Okafor",
                  *       "email": "ada.okafor@example.com",
-                 *       "phoneE164": "+2348012345678",
-                 *       "password": "StrongPassword2026"
+                 *       "familyName": "Okafor",
+                 *       "country": "NG",
+                 *       "givenName": "Ada",
+                 *       "password": "StrongPassword2026",
+                 *       "phoneE164": "+2348012345678"
                  *     }
                  */
                 "application/json": components["schemas"]["Register"];
@@ -15847,8 +17654,8 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "token": "{{passwordResetToken}}",
-                 *       "password": "NewStrongPassword2026"
+                 *       "password": "NewStrongPassword2026",
+                 *       "token": "{{passwordResetToken}}"
                  *     }
                  */
                 "application/json": components["schemas"]["Reset"];
@@ -16330,8 +18137,8 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "code": "123456",
-                 *       "challengeId": "challenge-token"
+                 *       "challengeId": "challenge-token",
+                 *       "code": "123456"
                  *     }
                  */
                 "application/json": components["schemas"]["Login2fa"];
@@ -16415,8 +18222,8 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "code": "123456",
-                 *       "challengeId": "{{verificationChallengeId}}"
+                 *       "challengeId": "{{verificationChallengeId}}",
+                 *       "code": "123456"
                  *     }
                  */
                 "application/json": components["schemas"]["VerifyEmail"];
@@ -16573,6 +18380,162 @@ export interface operations {
             };
         };
     };
+    request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Web"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Confirmation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     accountType: {
         parameters: {
             query?: never;
@@ -16593,6 +18556,241 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AccountTypeResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InApp"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Closure"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    request_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Web"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    confirm_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Closure"];
                 };
             };
             /** @description Bad Request */
@@ -18484,6 +20682,244 @@ export interface operations {
             };
         };
     };
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Proof"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Approval"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Proof"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    revoke_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "reason": "Verified during local Postman testing"
+                 *     }
+                 */
+                "application/json": components["schemas"]["Reason"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     acknowledgeOperationalAlert: {
         parameters: {
             query?: never;
@@ -18654,13 +21090,13 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "name": "Risk Operator",
+                 *       "slug": "risk-operator",
                  *       "permissions": [
                  *         "customers.view",
                  *         "transactions.view",
                  *         "audit.view"
                  *       ],
-                 *       "slug": "risk-operator"
+                 *       "name": "Risk Operator"
                  *     }
                  */
                 "application/json": components["schemas"]["CreateRole"];
@@ -18819,12 +21255,12 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "password": "Use-a-unique-local-password",
-                 *       "email": "risk@strivepay.io",
-                 *       "displayName": "Risk Operations",
                  *       "roles": [
                  *         "risk-operator"
-                 *       ]
+                 *       ],
+                 *       "displayName": "Risk Operations",
+                 *       "email": "risk@strivepay.io",
+                 *       "password": "Use-a-unique-local-password"
                  *     }
                  */
                 "application/json": components["schemas"]["CreateAdmin"];
@@ -18838,6 +21274,164 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AdminView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    test_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    force: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Force"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Bad Request */
@@ -19531,7 +22125,7 @@ export interface operations {
             };
         };
     };
-    confirm: {
+    confirm_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -19877,6 +22471,485 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["View"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Note"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Note"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    customers: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Page"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    create_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCustomer"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminCreated"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    change_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Change"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    bulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Bulk"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Bad Request */
@@ -20408,7 +23481,7 @@ export interface operations {
             };
         };
     };
-    revoke_1: {
+    revoke_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -20650,6 +23723,85 @@ export interface operations {
             };
         };
     };
+    complete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Note"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     profile: {
         parameters: {
             query?: never;
@@ -20804,7 +23956,7 @@ export interface operations {
             };
         };
     };
-    preferences_1: {
+    preferences_2: {
         parameters: {
             query?: {
                 refresh?: boolean;
@@ -21590,7 +24742,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -23042,6 +26194,85 @@ export interface operations {
             };
         };
     };
+    marketRateHistory: {
+        parameters: {
+            query?: {
+                range?: string;
+            };
+            header?: never;
+            path: {
+                asset: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["History"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     linked: {
         parameters: {
             query?: {
@@ -23364,6 +26595,81 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Coverage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    list_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Context"];
                 };
             };
             /** @description Bad Request */
@@ -24711,7 +28017,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_5: {
         parameters: {
             query?: {
                 page?: number;
@@ -25800,7 +29106,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_6: {
         parameters: {
             query?: {
                 status?: string;
@@ -26659,6 +29965,84 @@ export interface operations {
             };
         };
     };
+    search: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Result"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     worker: {
         parameters: {
             query?: never;
@@ -27047,6 +30431,164 @@ export interface operations {
             path: {
                 id: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    runs: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    preview_2: {
+        parameters: {
+            query: {
+                currency: string;
+            };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -28434,6 +31976,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string;
+                channel?: string;
                 page?: number;
                 size?: number;
             };
@@ -28450,6 +31993,83 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Page"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    delivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryDetail"];
                 };
             };
             /** @description Bad Request */
@@ -29367,13 +32987,10 @@ export interface operations {
             };
         };
     };
-    customers: {
+    list_7: {
         parameters: {
             query?: {
-                q?: string;
                 status?: string;
-                page?: number;
-                size?: number;
             };
             header?: never;
             path?: never;
@@ -29387,7 +33004,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Page"];
+                    "*/*": components["schemas"]["AdminRequest"][];
                 };
             };
             /** @description Bad Request */
@@ -29546,6 +33163,165 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    overview_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    customerStats: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Bad Request */
@@ -30306,6 +34082,7 @@ export interface operations {
                 direction?: string;
                 service?: string;
                 responseStatus?: number;
+                correlationId?: string;
                 page?: number;
                 size?: number;
             };
@@ -30460,6 +34237,83 @@ export interface operations {
             };
         };
     };
+    list_8: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminRequest"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     activity_2: {
         parameters: {
             query?: {
@@ -30483,7 +34337,161 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Page"];
+                    "*/*": components["schemas"]["CustomerActivityPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    activitySummary: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Summary"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    bankDebitActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Detail"];
                 };
             };
             /** @description Bad Request */
@@ -31080,7 +35088,7 @@ export interface operations {
             };
         };
     };
-    revoke_2: {
+    revoke_3: {
         parameters: {
             query?: never;
             header?: never;

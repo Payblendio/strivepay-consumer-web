@@ -49,8 +49,10 @@ export function InternationalPhoneField({country,value,onCountryChange,onChange,
 function CountryModal({open,onClose,title,description,query,setQuery,options,selected,onSelect,emptyMessage,className=""}:{open:boolean;onClose:()=>void;title:string;description:string;query:string;setQuery:(value:string)=>void;options:typeof countries;selected?:Country;onSelect:(country:Country)=>void;emptyMessage?:string;className?:string}){
   const isCompliance=className.includes("compliance-selector-dialog");
   return <Modal open={open} onClose={onClose} title={title} description={description} size="large" className={className}>
+    {open?<>
     <label className="country-search"><IconSearch size={19}/><input autoFocus value={query} onChange={event=>setQuery(event.target.value)} aria-label="Search country, code or dial prefix" placeholder="Search country, code or dial prefix"/></label>
     {isCompliance?<div className="compliance-selector-summary"><span>Available countries</span><strong>{options.length}</strong></div>:null}
     {options.length===0?<p className="route-option-empty" role="status">{emptyMessage??"No countries match your search. Try a name, country code or dial prefix."}</p>:<div className="country-grid phone-country-grid">{options.map(item=><button type="button" key={item.code} className={item.code===selected?"selected":""} aria-pressed={item.code===selected} onClick={()=>onSelect(item.code)}><span className="country-flag small"><CircleFlag countryCode={item.code.toLowerCase()} height="36"/></span><span><strong>{item.name}</strong>{" "}<small>{item.code} · {item.dial}</small></span>{item.code===selected&&<IconCheck className="country-check" size={19}/>}</button>)}</div>}
+    </>:null}
   </Modal>;
 }

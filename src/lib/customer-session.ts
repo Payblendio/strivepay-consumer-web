@@ -1,7 +1,7 @@
 "use client";
 
 import { loginHref } from "./auth-access";
-import { ACCOUNT_SCOPE_COOKIE, ACCOUNT_SCOPE_HEADER, parseAccountScope, type AccountScope } from "./account-scope";
+import { ACCOUNT_SCOPE_COOKIE, ACCOUNT_SCOPE_HEADER, BUSINESS_ORGANIZATION_HEADER,readBrowserBusinessOrganization,parseAccountScope, type AccountScope } from "./account-scope";
 
 const CUSTOMER_AUTH_FAILURES = new Set([
   "authentication_failed",
@@ -65,6 +65,8 @@ function withAccountScope(init: RequestInit = {}): RequestInit {
   if (!scope) return init;
   const headers = new Headers(init.headers);
   if (!headers.has(ACCOUNT_SCOPE_HEADER)) headers.set(ACCOUNT_SCOPE_HEADER, scope);
+  const organization=readBrowserBusinessOrganization();
+  if(parseAccountScope(headers.get(ACCOUNT_SCOPE_HEADER))==="BUSINESS"&&organization&&!headers.has(BUSINESS_ORGANIZATION_HEADER))headers.set(BUSINESS_ORGANIZATION_HEADER,organization);
   return { ...init, headers };
 }
 

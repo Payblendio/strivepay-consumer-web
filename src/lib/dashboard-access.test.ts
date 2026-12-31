@@ -2,9 +2,9 @@ import {beforeEach,describe,expect,it,vi} from "vitest";
 import {backendJson,loadAccountSetup,requireDashboardCustomer,requireSetupSupportCustomer} from "./dashboard-access";
 import {DASHBOARD_RETURN_TO_HEADER} from "./dashboard-return-to";
 
-const mocks=vi.hoisted(()=>({backend:vi.fn(),token:"fixture-token" as string|undefined,requestHeaders:new Headers(),redirect:vi.fn()}));
+const mocks=vi.hoisted(()=>({backend:vi.fn(),token:"fixture-token" as string|undefined,cookieValues:{} as Record<string,string>,requestHeaders:new Headers(),redirect:vi.fn()}));
 vi.mock("./backend",()=>({backend:mocks.backend}));
-vi.mock("next/headers",()=>({headers:async()=>mocks.requestHeaders,cookies:async()=>({get:()=>mocks.token?{value:mocks.token}:undefined})}));
+vi.mock("next/headers",()=>({headers:async()=>mocks.requestHeaders,cookies:async()=>({get:(name:string)=>{const value=mocks.cookieValues[name]??(name==="sp_access"?mocks.token:undefined);return value?{value}:undefined;}})}));
 vi.mock("next/navigation",()=>({redirect:(url:string)=>{mocks.redirect(url);throw new Error(`REDIRECT ${url}`);}}));
 
 const customer={givenName:"Test",familyName:"Person",email:"test@example.com",country:"IT",emailVerified:true,accountType:"PERSONAL"};
@@ -18,7 +18,7 @@ const fixtures:Record<string,unknown>={
 };
 function json(value:unknown,status=200){return new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json"}});}
 beforeEach(()=>{
-  mocks.token="fixture-token";mocks.requestHeaders=new Headers();mocks.redirect.mockReset();mocks.backend.mockReset();
+  mocks.token="fixture-token";mocks.cookieValues={};mocks.requestHeaders=new Headers();mocks.redirect.mockReset();mocks.backend.mockReset();
   mocks.backend.mockImplementation(async(path:string)=>json(fixtures[path]??[]));
 });
 
@@ -85,6 +85,32 @@ describe("dashboard authentication destinations",()=>{
     await expect(requireDashboardCustomer()).rejects.toThrow("REDIRECT /verify-email?email=test%40example.com");
     mocks.backend.mockResolvedValueOnce(json({...customer,accountType:null}));
     await expect(requireDashboardCustomer()).rejects.toThrow("REDIRECT /onboarding/account-type");
+  });
+});
+
+describe("dashboard workspace bootstrap",()=>{
+  const alpha="10000000-0000-4000-8000-000000000001",beta="10000000-0000-4000-8000-000000000002";
+  const context={personalAvailable:true,boundOrganizationId:null,workspaces:[{organizationId:alpha,legalName:"Alpha Ltd",role:"OWNER",companyStatus:"ACTIVE"},{organizationId:beta,legalName:"Beta Ltd",role:"VIEWER",companyStatus:null}]};
+  function fixture(){mocks.backend.mockImplementation(async(path:string)=>json(path==="/v1/auth/me"?{...customer,hasBusinessMembership:true}:context));}
+  it("requires a workspace choice instead of silently choosing an owned or first company",async()=>{
+    fixture();mocks.cookieValues.sp_account_scope="BUSINESS";
+    await expect(requireDashboardCustomer("/dashboard/activity")).rejects.toThrow("REDIRECT /workspaces?returnTo=%2Fdashboard%2Factivity");
+  });
+  it("uses the selected company's name and role while retaining the actor identity",async()=>{
+    fixture();mocks.cookieValues={sp_account_scope:"BUSINESS",sp_business_organization:beta};
+    const result=await requireDashboardCustomer();expect(result.customer).toMatchObject({email:customer.email,givenName:customer.givenName,organizationLegalName:"Beta Ltd",membershipRole:"VIEWER",businessOrganizationId:beta,businessWorkspaces:context.workspaces});
+  });
+  it("allows personal context without a company selector",async()=>{
+    fixture();mocks.cookieValues.sp_account_scope="PERSONAL";
+    expect((await requireDashboardCustomer()).customer.email).toBe(customer.email);expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+  it("does not trust a stale or foreign workspace cookie",async()=>{
+    fixture();mocks.cookieValues={sp_account_scope:"BUSINESS",sp_business_organization:"20000000-0000-4000-8000-000000000001"};
+    await expect(requireDashboardCustomer()).rejects.toThrow("REDIRECT /workspaces");
+  });
+  it("surfaces workspace outages instead of showing an arbitrary company",async()=>{
+    mocks.backend.mockImplementation(async(path:string)=>path==="/v1/auth/me"?json({...customer,hasBusinessMembership:true}):json({},503));
+    await expect(requireDashboardCustomer()).rejects.toThrow("Your workspaces could not be loaded");expect(mocks.redirect).not.toHaveBeenCalled();
   });
 });
 

@@ -8,11 +8,12 @@ import {customerFetch} from "@/lib/customer-session";
 import {COUNTRY_CURRENCY,assetLogo,fiatLogo,networkRailLabel,residenceAllowsCurrency} from "./money-route-controls";
 import {assetDecimals} from "@/lib/asset-catalog";
 import {useDashboardCustomer,useDashboardFinance,useDashboardSetup} from "./dashboard-customer";
-import {accountSetupHref} from "./dashboard-route-copy";
+import {accountSetupHref,decimalAmount,formatTradeAmount} from "./dashboard-route-copy";
 import "./rate-calculator.css";
 
 type Direction="buy"|"sell";
-type Quote={sourceAsset:string;sourceAmount:number;destinationAsset:string;destinationNetwork?:string|null;destinationAmount:number;customerFee?:number;networkFee?:number|null;networkFeeAsset?:string|null;expiresAt:string;pricingMode?:string};
+type Amount=number|string;
+type Quote={sourceAsset:string;sourceAmount:Amount;destinationAsset:string;destinationNetwork?:string|null;destinationAmount:Amount;customerFee?:Amount|null;networkFee?:Amount|null;networkFeeAsset?:string|null;networkFeeIncluded?:boolean;expiresAt:string;pricingMode?:string;merchantFeeEstimate?:Amount|null;providerFeeEstimate?:Amount|null;feeCurrency?:string|null;feeEstimateRelationship?:string;paymentMethod?:string|null;personalized?:boolean};
 type Preference={fiatCurrency?:string;token?:string;network?:string};
 type Network={code:string;name?:string;railLabel?:string|null};
 type Asset={code:string;sortOrder?:number|null;routeToken?:boolean|null;networks:Network[];ngnBuyNetworks?:Network[];ngnSellNetworks?:Network[]};
@@ -37,6 +38,16 @@ function formatAmount(value:number,asset:string){
   const digits=FIAT.includes(asset)?2:assetDecimals(asset);
   return value.toLocaleString("en",{maximumFractionDigits:digits,minimumFractionDigits:0});
 }
+function estimatedNetAmount(amount:Amount,fee:Amount|null){
+  if(fee==null)return amount;
+  const values=[amount,fee].map(value=>decimalAmount(value)!.replace(/^\+/,""));
+  const scale=Math.max(...values.map(value=>value.split(".")[1]?.length??0));
+  const integers=values.map(value=>{const [whole,fraction=""]=value.split(".");return BigInt(whole+fraction.padEnd(scale,"0"));});
+  const result=integers[0]>integers[1]?integers[0]-integers[1]:BigInt(0);
+  const digits=result.toString().padStart(scale+1,"0");
+  return scale?`${digits.slice(0,-scale)}.${digits.slice(-scale)}`:digits;
+}
+function formatEstimateFee(amount:Amount,unit:string|null|undefined){return unit?formatTradeAmount(amount,unit):`${formatTradeAmount(amount)} (unit not reported)`;}
 function parseAmount(value:string){
   const cleaned=value.replace(/,/g,"").trim();
   return /^(?:\d+\.?\d*|\.\d+)$/.test(cleaned)&&Number.isFinite(Number(cleaned))?Number(cleaned):0;
@@ -61,13 +72,12 @@ async function requestQuote(direction:Direction,body:Record<string,unknown>,sign
   const value=await response.json().catch(()=>null);
   const expectedDestination=direction==="buy"?body.destinationAsset:body.destinationFiat;
   if(!response.ok||!value||value.sourceAsset!==body.sourceAsset||value.destinationAsset!==expectedDestination
-    ||!Number.isFinite(Number(value.sourceAmount))||Math.abs(Number(value.sourceAmount)-Number(body.sourceAmount))>Math.max(1e-9,Number(body.sourceAmount)*1e-10)
-    ||!Number.isFinite(Number(value.destinationAmount))||Number(value.destinationAmount)<=0
+    ||decimalAmount(value.sourceAmount)===null||!Number.isFinite(Number(value.sourceAmount))||Math.abs(Number(value.sourceAmount)-Number(body.sourceAmount))>Math.max(1e-9,Number(body.sourceAmount)*1e-10)
+    ||decimalAmount(value.destinationAmount)===null||!Number.isFinite(Number(value.destinationAmount))||Number(value.destinationAmount)<=0
     ||!Number.isFinite(Date.parse(value.expiresAt))||Date.parse(value.expiresAt)<=Date.now()
     ||(direction==="buy"&&value.destinationNetwork!==body.destinationNetwork)
-    ||(value.customerFee!=null&&(!Number.isFinite(Number(value.customerFee))||Number(value.customerFee)<0)))throw new Error(UNAVAILABLE);
-  const networkFee=value.networkFee==null?null:Number(value.networkFee);
-  return {...value,sourceAmount:Number(value.sourceAmount),destinationAmount:Number(value.destinationAmount),customerFee:value.customerFee==null?undefined:Number(value.customerFee),networkFee:networkFee!=null&&Number.isFinite(networkFee)&&networkFee>0?networkFee:null};
+    ||[value.customerFee,value.merchantFeeEstimate,value.providerFeeEstimate,value.networkFee].some(fee=>fee!=null&&(decimalAmount(fee)===null||!Number.isFinite(Number(fee))||Number(fee)<0)))throw new Error(UNAVAILABLE);
+  return value;
 }
 
 export function RateCalculator(){
@@ -129,9 +139,11 @@ export function RateCalculator(){
   const quote=canEstimate&&current?.status==="ready"?current.quote??null:null;
   const busy=canEstimate&&(!current||current.status==="loading");
   const expired=canEstimate&&current?.status==="expired";
-  const networkFee=quote?.networkFee&&(quote.networkFeeAsset??quote.destinationAsset)===quote.destinationAsset?quote.networkFee:null;
-  const receiveAmount=quote?Math.max(0,quote.destinationAmount-(networkFee??0)):0;
-  const destinationText=quote?formatAmount(receiveAmount,destinationAsset):"";
+  const beforeProviderFees=quote?.pricingMode==="INDICATIVE_BEFORE_PROVIDER_FEES"||quote?.feeEstimateRelationship==="UNCONFIRMED_BANK_FEES";
+  const beforeNetworkFees=quote?.pricingMode==="INDICATIVE_BEFORE_NETWORK_FEES";
+  const networkFee=quote?.networkFee!=null&&Number(quote.networkFee)>0&&quote.networkFeeAsset===quote.destinationAsset?quote.networkFee:null;
+  const receiveAmount=quote?estimatedNetAmount(quote.destinationAmount,quote.networkFeeIncluded?null:networkFee):0;
+  const destinationText=quote?formatTradeAmount(receiveAmount):"";
   const ctaHref=setup&&!setup.approved?accountSetupHref(customer.accountType,accountScope):direction==="buy"?"/dashboard/buy":"/dashboard/sell";
   const ctaLabel=setup&&!setup.approved?"Complete compliance first":direction==="buy"?"Continue to buy":"Continue to sell";
 
@@ -191,7 +203,7 @@ export function RateCalculator(){
     <header className="rate-calculator-head">
       <div><h2 id="rate-calculator-title">Rate estimate</h2><p>Explore your route before you move.</p></div>
       <div className="rate-calculator-direction" role="group" aria-label="Trade direction"><button type="button" aria-pressed={direction==="buy"} disabled={!coverage} onClick={()=>{if(direction!=="buy")swapDirection();}}>Buy crypto</button><button type="button" aria-pressed={direction==="sell"} disabled={!coverage} onClick={()=>{if(direction!=="sell")swapDirection();}}>Sell crypto</button></div>
-      {quote?<strong className="rate-calculator-rate">1 {quote.sourceAsset} ≈ {formatAmount(quote.destinationAmount/quote.sourceAmount,quote.destinationAsset)} {quote.destinationAsset}</strong>:null}
+      {quote?<strong className="rate-calculator-rate">1 {quote.sourceAsset} ≈ {formatAmount(Number(quote.destinationAmount)/Number(quote.sourceAmount),quote.destinationAsset)} {quote.destinationAsset}</strong>:null}
     </header>
     <div className="rate-calculator-body">
       <div className="rate-calculator-panel">
@@ -211,7 +223,7 @@ export function RateCalculator(){
         </div>
         <button type="button" className="rate-calculator-swap" disabled={!coverage} onClick={swapDirection} aria-label="Swap buy and sell"><IconArrowsUpDown size={18}/></button>
         <div className="rate-calculator-field">
-          <span><label htmlFor="rate-destination-amount">{direction==="buy"?"You receive (estimated)":"You get (estimated)"}</label></span>
+          <span><label htmlFor="rate-destination-amount">{beforeProviderFees?"Indicative value before provider fees":beforeNetworkFees?"Indicative value before network fees":direction==="buy"?"You receive (estimated)":"You get (estimated)"}</label></span>
           <div className="rate-calculator-input">
             <input id="rate-destination-amount" value={destinationText} readOnly aria-label={`${destinationAsset||"Destination"} estimated amount`} placeholder="—"/>
             <div className="rate-currency-control">
@@ -226,14 +238,21 @@ export function RateCalculator(){
         </div>
       </div>
       <aside className="rate-calculator-meta">
-        <div><span>Estimated total fee</span><strong>{quote?.customerFee!=null?`${formatAmount(quote.customerFee,fiat)} ${fiat}`:busy?"…":"—"}</strong></div>
-        {networkFee?<div><span>Network fee</span><strong>{formatAmount(networkFee,destinationAsset)} {destinationAsset.replace("_",".")}</strong></div>:null}
+        {quote?.feeEstimateRelationship==="ADDITIVE_ESTIMATE"&&quote.merchantFeeEstimate!=null&&quote.providerFeeEstimate!=null?<>
+          <div><span>Estimated StrivePay fee</span><strong>{formatEstimateFee(quote.merchantFeeEstimate,quote.feeCurrency)}</strong></div>
+          <div><span>Estimated processing fee</span><strong>{formatEstimateFee(quote.providerFeeEstimate,quote.feeCurrency)}</strong></div>
+        </>:null}
+        <div><span>{beforeProviderFees?"Provider fees":quote?.feeEstimateRelationship==="ADDITIVE_ESTIMATE"?"Estimated bank fees":"Estimated fee"}</span><strong>{beforeProviderFees?"Unconfirmed":quote?.customerFee!=null?formatEstimateFee(quote.customerFee,quote.feeCurrency):busy?"…":"—"}</strong></div>
+        {quote?.networkFee!=null&&Number(quote.networkFee)>0?<div><span>Estimated network fee</span><strong>{formatEstimateFee(quote.networkFee,quote.networkFeeAsset)}</strong></div>:null}
+        {beforeNetworkFees?<div><span>Network fee</span><strong>Unconfirmed</strong></div>:null}
+        {quote?.personalized?<div><span>Pricing basis</span><strong>Account-specific estimate</strong></div>:null}
+        {quote?.paymentMethod?<div><span>Bank rail</span><strong>{quote.paymentMethod.replaceAll("_"," ")}</strong></div>:null}
         <div><span>Estimate</span><strong role="status" aria-live="polite">{status}</strong></div>
         <div><label htmlFor="rate-network">Network</label><select id="rate-network" aria-label="Network" value={network} disabled={!networks.length} onChange={event=>{setNetwork(event.target.value);setAttempt(value=>value+1);}}>{networks.map(item=><option key={item.code} value={item.code}>{item.railLabel??networkRailLabel(item.code)}</option>)}</select></div>
         {error?<p className="rate-calculator-error" role="status">{error}</p>:null}
         {coverageError?<button type="button" className="compliance-secondary" onClick={()=>{setCoverageError(false);setCoverageAttempt(value=>value+1);}}>Retry loading routes</button>:null}
         {canEstimate&&(expired||current?.status==="error")?<button type="button" className="compliance-secondary" onClick={()=>setAttempt(value=>value+1)}>Refresh estimate</button>:null}
-        <p className="rate-calculator-disclaimer">Indicative amounts only. Review your final rate and fees before transferring.</p>
+        <p className="rate-calculator-disclaimer">{beforeProviderFees?"This is a market value before provider fees, not the amount your bank will receive. Final fiat and fees are confirmed at settlement.":beforeNetworkFees?"The network fee is not yet confirmed. The amount delivered to your wallet will be confirmed after network fees.":"Indicative amounts only. Review your final rate and fees before transferring."}</p>
         {setup?<Link className="compliance-primary rate-calculator-cta" href={ctaHref}>{busy?<IconLoader2 className="spin" size={16} aria-hidden="true"/>:null}{ctaLabel}</Link>:<>
           <p className="rate-calculator-error" role="status">Setup status unavailable. Refresh to continue.</p>
           <button type="button" className="compliance-secondary rate-calculator-cta" onClick={()=>router.refresh()}>Retry setup status</button>

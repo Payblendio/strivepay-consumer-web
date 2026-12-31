@@ -24,7 +24,7 @@ const completed:TradeItem={
   id:"11111111-2222-3333-4444-555555555555",direction:"FIAT_TO_CRYPTO",status:"COMPLETED",
   createdAt:"2026-09-01T10:00:00Z",updatedAt:"2026-09-01T10:05:00Z",sourceAsset:"EUR",sourceAmount:"100",
   destinationAsset:"USDC",destinationNetwork:"ETHEREUM",quotedDestinationAmount:"99",deliveredAmount:"98",
-  merchantFeeAmount:"2",feeCurrency:"EUR",receivingAddress:"0x1111111111111111111111111111111111111111",
+  merchantFeeAmount:"2",merchantFeeCurrency:"EUR",feeCurrency:"EUR",receivingAddress:"0x1111111111111111111111111111111111111111",
   blockchainHash:`0x${"a".repeat(64)}`,transferReference:"QA-FIXTURE-NOT-A-REAL-TRANSACTION",
 };
 

@@ -5,6 +5,7 @@ import {FormEvent,useCallback,useEffect,useMemo,useState} from "react";
 import {useRouter} from "next/navigation";
 import {IconLoader2,IconTrash,IconUserPlus} from "@tabler/icons-react";
 import {useDashboardCustomer} from "@/components/dashboard-customer";
+import {hasBusinessMembershipHint} from "@/lib/account-scope";
 import {Modal} from "@/components/ui/modal";
 import {useToast} from "@/components/ui/toast";
 import {
@@ -37,7 +38,6 @@ export function TeamSettingsScreen(){
   const [email,setEmail]=useState("");
   const [role,setRole]=useState<InviteRole>("OPERATOR");
   const [busy,setBusy]=useState("");
-  const [inviteLink,setInviteLink]=useState("");
 
   const load=useCallback(async()=>{
     setLoading(true);
@@ -56,16 +56,15 @@ export function TeamSettingsScreen(){
   },[manage,show]);
 
   useEffect(()=>{
-    if(customer.accountType!=="BUSINESS"){router.replace("/dashboard/settings");return;}
-    void load();
-  },[customer.accountType,load,router]);
+    if(!hasBusinessMembershipHint(customer)){router.replace("/dashboard/settings");return;}
+    void Promise.resolve().then(load);
+  },[customer,load,router]);
 
   const pending=useMemo(()=>invites.filter(item=>item.status==="PENDING"),[invites]);
 
   function openInvite(){
     setEmail("");
     setRole("OPERATOR");
-    setInviteLink("");
     setInviteOpen(true);
   }
 
@@ -81,8 +80,8 @@ export function TeamSettingsScreen(){
     try{
       const created=await inviteMember(email.trim(),role);
       setEmail("");
-      setInviteLink(created.invitationToken?`${window.location.origin}/invite?token=${encodeURIComponent(created.invitationToken)}`:"");
-      show({tone:"success",title:"Invitation sent",message:`${created.email} can join as ${roleLabel(created.role)}.`});
+      setInviteOpen(false);
+      show({tone:"success",title:"Invitation sent",message:`A secure invitation was emailed to ${created.email} for the ${roleLabel(created.role)} role.`});
       await load();
     }catch(problem){
       show({tone:"danger",title:"Invite failed",message:problem instanceof Error?problem.message:"Could not send invitation."});
@@ -203,7 +202,7 @@ export function TeamSettingsScreen(){
       open={inviteOpen}
       onClose={closeInvite}
       title="Invite a member"
-      description="They receive an email link, create a password, and sign in to this business."
+      description="They receive a secure email link and sign in to accept. New customers create an account before joining."
       className="compliance-selector-dialog team-invite-dialog"
     >
       <form className="team-invite-form" onSubmit={event=>void onInvite(event)}>
@@ -220,15 +219,14 @@ export function TeamSettingsScreen(){
             <small className="team-invite-role-hint">{INVITE_ROLES.find(item=>item.value===role)?.hint}</small>
           </label>
         </div>
-        {inviteLink?<p className="team-invite-link">Invite link (also emailed): <code>{inviteLink}</code></p>:null}
         <div className="team-invite-actions">
           <button className="compliance-secondary" type="button" disabled={busy==="invite"} onClick={closeInvite}>
-            {inviteLink?"Done":"Cancel"}
+            Cancel
           </button>
-          {!inviteLink?<button className="compliance-primary" type="submit" disabled={Boolean(busy)}>
+          <button className="compliance-primary" type="submit" disabled={Boolean(busy)}>
             {busy==="invite"?<IconLoader2 className="spin" size={16}/>:<IconUserPlus size={16}/>}
             Send invite
-          </button>:null}
+          </button>
         </div>
       </form>
     </Modal>:null}

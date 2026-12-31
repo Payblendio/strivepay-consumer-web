@@ -24,7 +24,7 @@ type Asset={code:string;name:string;type:string;sortOrder?:number|null;routeToke
 type Coverage={transferableAssets:Asset[]};
 type DepositAddress={payoutAccountId:string;asset:string;network:string;address:string;destinationTag?:string|null;active:boolean};
 type DisplayAccount={id:string;accountName:string;currency:string;status:string;mainRecipient:boolean;accountMask?:string|null;accountNumber?:string|null;recipientType?:string|null;transferMethod?:string|null;receivingAddress?:string|null;bankCode?:string|null;native:boolean};
-type SellWorkspace={accounts:DisplayAccount[];assets:Asset[];saved:ReadyPreference|null;coverageFailed:boolean};
+type SellWorkspace={accounts:DisplayAccount[];assets:Asset[];saved:ReadyPreference|null;coverageFailed:boolean;partialData:boolean};
 
 function ownershipLabel(account:Pick<DisplayAccount,"native"|"recipientType">){
   if(account.native)return "My account";
@@ -55,38 +55,36 @@ function mergeSellAccounts(nativeDestinations:NativeDestination[],bankAccounts:u
 }
 
 /** List hub only needs destinations — skip coverage/preferences waterfall. */
-async function fetchSellDestinations():Promise<DisplayAccount[]>{
+async function fetchSellDestinations():Promise<{accounts:DisplayAccount[];partialData:boolean}>{
   // Match mobile: always merge native destinations with Bakkt bank accounts.
   // Cached list first (no refresh=true) so the hub paints without waiting on Bakkt.
-  const [nativeDestinations,bankAccounts]=await Promise.all([
-    withDeadline(moneyRouteApi<NativeDestination[]>("/native-destinations").catch(()=>[] as NativeDestination[]),12000,"Destination accounts timed out"),
-    withDeadline(
-      moneyRouteApi<unknown>("/bank-accounts?size=100").catch(()=>[]),
-      12000,
-      "Destination accounts timed out",
-    ),
+  const [native,banks]=await Promise.allSettled([
+    withDeadline(Promise.resolve().then(()=>moneyRouteApi<NativeDestination[]>("/native-destinations")),12000,"Destination accounts timed out"),
+    withDeadline(Promise.resolve().then(()=>moneyRouteApi<unknown>("/bank-accounts?size=100")),12000,"Destination accounts timed out"),
   ]);
-  return mergeSellAccounts(nativeDestinations,bankAccounts);
+  const nativeValid=native.status==="fulfilled"&&Array.isArray(native.value);
+  const bankValue=banks.status==="fulfilled"?banks.value:null;
+  const banksValid=Array.isArray(bankValue)||Boolean(bankValue&&typeof bankValue==="object"&&Array.isArray((bankValue as {items?:unknown}).items));
+  const accounts=mergeSellAccounts(nativeValid?native.value:[],banksValid?bankValue:[]);
+  const partialData=!nativeValid||!banksValid;
+  if(partialData&&!accounts.length)throw new Error("Destination accounts could not be loaded. Try again.");
+  return {accounts,partialData};
 }
 
 async function fetchSellWorkspace():Promise<SellWorkspace>{
   // Parallelize everything — sequential preferences→coverage→accounts was stacking timeouts.
   // Prefer cached coverage/banks; detail flows can still recover if stale.
-  const [preferences,coverageOutcome,nativeDestinations,bankAccounts]=await Promise.all([
+  const [preferences,coverageOutcome,destinations]=await Promise.all([
     withDeadline(moneyRouteApi<ReadyPreference[]>("/preferences"),12000,"Preferences timed out").catch(()=>[] as ReadyPreference[]),
     withDeadline(moneyRouteApi<Coverage>("/coverage"),12000,"Coverage timed out")
       .then(coverage=>({failed:false as const,coverage}))
       .catch(()=>({failed:true as const,coverage:{transferableAssets:[] as Asset[]}})),
-    withDeadline(moneyRouteApi<NativeDestination[]>("/native-destinations").catch(()=>[] as NativeDestination[]),12000,"Destination accounts timed out"),
-    withDeadline(
-      moneyRouteApi<unknown>("/bank-accounts?size=100").catch(()=>[]),
-      12000,
-      "Destination accounts timed out",
-    ),
+    fetchSellDestinations(),
   ]);
 
   return {
-    accounts:mergeSellAccounts(nativeDestinations,bankAccounts),
+    accounts:destinations.accounts,
+    partialData:destinations.partialData,
     assets:sellDepositAssets(coverageOutcome.coverage.transferableAssets??[]),
     saved:preferences[0]??null,
     coverageFailed:coverageOutcome.failed,
@@ -108,14 +106,13 @@ export function SellRoutePage(){
   const [loadError,setLoadError]=useState("");
   const [loadAttempt,setLoadAttempt]=useState(0);
   const [accounts,setAccounts]=useState<DisplayAccount[]>([]);
+  const [partialData,setPartialData]=useState(false);
 
   useEffect(()=>{
-    if(!approved){setLoading(false);return;}
+    if(!approved)return;
     let active=true;
-    setLoading(true);
-    setAccounts([]);
-    void fetchSellDestinations()
-      .then(result=>{if(active){setAccounts(result);setLoadError("");}})
+    void Promise.resolve().then(()=>{if(active){setLoading(true);setAccounts([]);}return fetchSellDestinations();})
+      .then(result=>{if(active){setAccounts(result.accounts);setPartialData(result.partialData);setLoadError("");}})
       .catch(error=>{if(active){setLoadError(loadErrorMessage(error,"Destination accounts could not be loaded"));setAccounts([]);}})
       .finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
@@ -151,6 +148,8 @@ export function SellRoutePage(){
         </div>
         {canMutateFinances?<Link className="compliance-secondary buy-deposits-add" href="/dashboard/sell/add"><IconPlus size={16}/> Add account</Link>:null}
       </header>
+
+      {partialData?<p className="dashboard-history-notice" role="status">Some destination accounts could not be loaded. The available accounts are shown below.</p>:null}
 
       {accounts.length===0?<RouteEmptyState
         title="Add a destination account"
@@ -197,6 +196,7 @@ export function SellAccountPage({accountId}:{accountId:string}){
   const [loading,setLoading]=useState(true),[addressBusy,setAddressBusy]=useState(false),[refreshKey,setRefreshKey]=useState(0);
   const [loadError,setLoadError]=useState("");
   const [coverageFailed,setCoverageFailed]=useState(false);
+  const [partialData,setPartialData]=useState(false);
   const [accounts,setAccounts]=useState<DisplayAccount[]>([]),[assets,setAssets]=useState<Asset[]>([]);
   const [asset,setAsset]=useState(""),[network,setNetwork]=useState(""),[deposit,setDeposit]=useState<DepositAddress|null>(null),[addressError,setAddressError]=useState(""),[copied,setCopied]=useState("");
   const [addressPending,setAddressPending]=useState(false);
@@ -207,6 +207,7 @@ export function SellAccountPage({accountId}:{accountId:string}){
     const result=await fetchSellWorkspace();
     const initialAsset=result.assets.find(item=>item.code===result.saved?.token)??result.assets[0];
     setAccounts(result.accounts);
+    setPartialData(result.partialData);
     setAssets(result.assets);
     setCoverageFailed(result.coverageFailed);
     setAsset(current=>current&&result.assets.some(item=>item.code===current)?current:initialAsset?.code??"");
@@ -218,10 +219,9 @@ export function SellAccountPage({accountId}:{accountId:string}){
   },[]);
 
   useEffect(()=>{
-    if(!approved){setLoading(false);return;}
+    if(!approved)return;
     let active=true;
-    setLoading(true);
-    void load()
+    void Promise.resolve().then(()=>{if(active)setLoading(true);return load();})
       .then(()=>{if(active)setLoadError("");})
       .catch(problem=>{if(active)setLoadError(loadErrorMessage(problem,"Account details could not be loaded"));})
       .finally(()=>{if(active)setLoading(false);});
@@ -266,8 +266,8 @@ export function SellAccountPage({accountId}:{accountId:string}){
   }
 
   useEffect(()=>{
-    if(!account||!ready||!asset||!network){setDeposit(null);setAddressError("");setAddressPending(false);setAddressBusy(false);return;}
     let cancelled=false;
+    if(!account||!ready||!asset||!network){void Promise.resolve().then(()=>{if(!cancelled){setDeposit(null);setAddressError("");setAddressPending(false);setAddressBusy(false);}});return()=>{cancelled=true;};}
     const controller=new AbortController();
     const timer=window.setTimeout(()=>{
       setAddressBusy(true);setAddressError("");setAddressPending(false);setDeposit(null);setTronStatus("idle");setTronAddress("");
@@ -281,21 +281,16 @@ export function SellAccountPage({accountId}:{accountId:string}){
 
   useEffect(()=>{
     let cancelled=false;
-    if(!deposit){setTronStatus("idle");setTronAddress("");return;}
-    if(deposit.network!=="TRON"||!isEvmReceivingAddress(deposit.address)){
-      setTronStatus("idle");
-      setTronAddress("");
-      return;
-    }
-    const source=deposit.address;
-    setTronStatus("converting");
-    setTronAddress("");
-    void evmToTronAddress(source).then(value=>{
+    void Promise.resolve().then(async()=>{
       if(cancelled)return;
-      if(!value){setTronStatus("failed");setTronAddress("");return;}
-      setTronAddress(value);
-      setTronStatus("ready");
-    }).catch(()=>{if(!cancelled){setTronStatus("failed");setTronAddress("");}});
+      if(!deposit||deposit.network!=="TRON"||!isEvmReceivingAddress(deposit.address)){setTronStatus("idle");setTronAddress("");return;}
+      setTronStatus("converting");setTronAddress("");
+      try{
+        const value=await evmToTronAddress(deposit.address);if(cancelled)return;
+        if(!value){setTronStatus("failed");setTronAddress("");return;}
+        setTronAddress(value);setTronStatus("ready");
+      }catch{if(!cancelled){setTronStatus("failed");setTronAddress("");}}
+    });
     return()=>{cancelled=true;};
   },[deposit]);
 
@@ -326,6 +321,7 @@ export function SellAccountPage({accountId}:{accountId:string}){
       </div>
       <Link className="compliance-secondary sell-toolbar-action" href="/dashboard/sell"><IconArrowLeft size={16}/> Back to Sell</Link>
     </header>
+    {partialData?<p className="dashboard-history-notice" role="status">Some destination accounts could not be loaded. This account was loaded successfully.</p>:null}
 
     <section className="sell-detail-settlement" aria-label="Payout account">
       <AccountMark account={account} size={40}/>

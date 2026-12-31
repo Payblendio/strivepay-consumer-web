@@ -5,10 +5,10 @@ import {MARKETING_COUNTRIES} from "./marketing-coverage";
 
 describe("public residence funding guide", () => {
   it.each([
-    ["NG", ["EUR", "GBP", "NGN"]],
+    ["NG", ["NGN"]],
     ["US", ["USD"]],
-    ["GB", ["GBP", "EUR"]],
-    ["IT", ["EUR", "GBP"]],
+    ["GB", ["GBP"]],
+    ["IT", ["EUR"]],
   ])("shows the configured funding currencies for %s", (iso2, currencies) => {
     expect(MARKETING_COUNTRIES.find((country) => country.iso2 === iso2)?.payIn).toEqual(currencies);
   });
@@ -18,9 +18,9 @@ describe("public residence funding guide", () => {
     const sepaRule = source.match(/SEPA_RESIDENCES=Set\.of\(([\s\S]*?)\);/)?.[1];
     expect(sepaRule).toBeDefined();
     const sepaCountries = [...sepaRule!.matchAll(/"([A-Z]{2})"/g)].map((match) => match[1]);
-    expect(MARKETING_COUNTRIES.map((country) => country.iso2).sort()).toEqual([...sepaCountries, "NG", "GB", "US"].sort());
+    expect(MARKETING_COUNTRIES.map((country) => country.iso2).sort()).toEqual([...new Set([...sepaCountries, "NG", "GB", "US"])].sort());
     for (const iso2 of sepaCountries) {
-      expect(MARKETING_COUNTRIES.find((country) => country.iso2 === iso2)?.payIn, iso2).toEqual(["EUR", "GBP"]);
+      expect(MARKETING_COUNTRIES.find((country) => country.iso2 === iso2)?.payIn, iso2).toEqual(iso2==="GB"?["GBP"]:["EUR"]);
     }
   });
 });

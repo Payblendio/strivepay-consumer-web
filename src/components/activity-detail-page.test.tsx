@@ -38,6 +38,11 @@ beforeEach(()=>{mocks.refresh.mockReset();mocks.receipt.mockReset();mocks.show.m
 afterEach(cleanup);
 
 describe("activity detail settlement language",()=>{
+  it("shows a bank-debit request without fabricated crypto or received money",()=>{
+    render(<ActivityDetailPage trade={{id:"debit",direction:"BANK_DEBIT",activityKind:"BANK_DEBIT",status:"ACKNOWLEDGED",createdAt:"2026-12-31",sourceAsset:"USD",sourceAmount:"9007199254740993.01",fundingBankName:"Example bank",fundingAccountMask:"****1234",note:"Funding is pending bank confirmation.",destinationAmountBasis:"UNKNOWN"}} timeline={[]} available/>);
+    expect(screen.getByText("Bank funding details")).toBeInTheDocument();expect(screen.getByText("Requested",{selector:"dt"})).toBeInTheDocument();expect(screen.getByText("9,007,199,254,740,993.01 USD")).toBeInTheDocument();expect(screen.getByText("Example bank")).toBeInTheDocument();
+    expect(screen.queryByText("Received",{selector:"dt"})).not.toBeInTheDocument();expect(screen.queryByText("Sell again")).not.toBeInTheDocument();expect(screen.getByText("Not yet reported")).toBeInTheDocument();
+  });
   it("labels an undelivered pending quote Expected rather than Received",()=>{
     render(<ActivityDetailPage trade={pending} timeline={[]} available/>);
     const expected=screen.getByText("Expected",{selector:"dt"}).parentElement!;

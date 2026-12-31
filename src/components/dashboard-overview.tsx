@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
-import {useMemo,useState,useTransition} from "react";
-import {IconArrowDownLeft,IconArrowRight,IconArrowUpRight,IconRefresh} from "@tabler/icons-react";
+import {useMemo,useTransition} from "react";
+import {IconArrowDownLeft,IconArrowRight,IconArrowUpRight,IconBuildingBank,IconRefresh} from "@tabler/icons-react";
 import {useDashboardCustomer,useDashboardFinance,useDashboardSetup} from "./dashboard-customer";
 import {
   accountSetupHref,
@@ -16,33 +16,24 @@ import {
   destinationAmountSummary,
   tradeDirectionLabel,
   type AccountSetupState,
+  type TradeItem,
 } from "./dashboard-route-copy";
 import {CurrencyPairClip,tradePairAssets} from "./currency-pair-clip";
 import {fiatLogo} from "./money-route-controls";
 import {AssetLogo} from "./ui/crypto-logo";
 import {useAssetCatalog} from "@/lib/use-asset-catalog";
 import {RateCalculator} from "./rate-calculator";
+import type {ActivitySummary} from "@/lib/activity-feed";
 
-export type DashboardTrade={
-  id:string;
-  status:string;
-  createdAt:string;
-  dateBasis?:"created"|"updated";
-  direction:"FIAT_TO_CRYPTO"|"CRYPTO_TO_FIAT"|string;
-  sourceAsset:string;
-  sourceAmount?:number|string;
-  destinationAsset:string;
-  quotedDestinationAmount?:number|string;
-  deliveredAmount?:number|string|null;
-};
+export type DashboardTrade=TradeItem;
 
-type DashboardOverviewProps={trades:DashboardTrade[];tradeDataAvailable:boolean;partialData?:boolean;historyLimited?:boolean};
+type DashboardOverviewProps={trades:DashboardTrade[];tradeDataAvailable:boolean;summary?:ActivitySummary|null;partialData?:boolean;historyLimited?:boolean};
 
 const chartWidth=760,chartTop=34,chartBottom=236,chartLeft=34,chartRight=742;
 const UTC_MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function utcChartLabel(date:Date){return `${UTC_MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;}
 
-export function tradeChartData(trades:DashboardTrade[],today=new Date()){
+export function tradeChartData(trades:DashboardTrade[],today=new Date(),counts?:ActivitySummary["daily"]){
   const todayUtc=Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),today.getUTCDate());
   const days=Array.from({length:14},(_,index)=>{
     const date=new Date(todayUtc-(13-index)*86400000);
@@ -57,6 +48,7 @@ export function tradeChartData(trades:DashboardTrade[],today=new Date()){
     if(trade.direction==="FIAT_TO_CRYPTO")days[index].buy+=1;
     if(trade.direction==="CRYPTO_TO_FIAT")days[index].sell+=1;
   }
+  if(counts)for(const day of days){const actual=counts.find(item=>item.day===day.key);day.buy=actual?.buy??0;day.sell=actual?.sell??0;}
   const maximum=Math.max(4,Math.ceil(Math.max(...days.flatMap(day=>[day.buy,day.sell]))/4)*4);
   const point=(value:number,index:number)=>{
     const x=chartLeft+(index/(days.length-1))*(chartRight-chartLeft);
@@ -99,21 +91,16 @@ function setupLeadCopy(setup:AccountSetupState,accountScope?:string|null):SetupL
   return {eyebrow:"MONEY ROUTES",status:"Action needed",title:"Connect your money routes",detail:"Choose where buys arrive and where sales settle.",action:"Set up accounts",stage:"routes"};
 }
 
-export function DashboardOverview({trades,tradeDataAvailable,partialData=false,historyLimited=false}:DashboardOverviewProps){
+export function DashboardOverview({trades,tradeDataAvailable,summary,partialData=false,historyLimited=false}:DashboardOverviewProps){
   const router=useRouter();
   const [refreshing,startRefresh]=useTransition();
-  const [assetsPaused,setAssetsPaused]=useState(false);
   const catalog=useAssetCatalog();
   const featured=catalog.filter(asset=>asset.featured).slice(0,3);
-  const supportedAssets=useMemo(()=>{
-    const networks=new Map<string,{symbol:string;kind:string;src?:string|null}>();
-    for(const asset of catalog)for(const network of asset.networks)if(!networks.has(network.code))networks.set(network.code,{symbol:network.name,kind:"Network",src:network.logoUrl});
-    return [...catalog.map(asset=>({symbol:asset.code.replace("_","."),kind:asset.type==="STABLECOIN"?"Token":"Coin",src:asset.logoUrl})),...networks.values()];
-  },[catalog]);
   const customer=useDashboardCustomer();
   const setup=useDashboardSetup();
   const {accountScope}=useDashboardFinance();
-  const chart=useMemo(()=>tradeChartData(trades),[trades]);
+  const chart=useMemo(()=>tradeChartData(summary===null?[]:trades,summary?new Date(`${summary.daily.at(-1)!.day}T12:00:00Z`):new Date(),summary?.daily),[trades,summary]);
+  const chartAvailable=summary===undefined?tradeDataAvailable:summary!==null;
   const usesUpdatedDates=trades.some(trade=>trade.dateBasis==="updated");
   const recent=useMemo(()=>[...trades].sort((a,b)=>new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime()).slice(0,5),[trades]);
   const setupHref=accountSetupHref(customer.accountType,accountScope,setup);
@@ -173,46 +160,29 @@ export function DashboardOverview({trades,tradeDataAvailable,partialData=false,h
       </Link>
     </section>
 
-    <div className="dashboard-asset-rail" aria-label="Supported digital assets and networks">
-      <div className="dashboard-asset-rail-heading">
-        <span><i aria-hidden="true"/>Supported assets</span>
-        <button type="button" className="dashboard-rail-toggle" aria-pressed={assetsPaused} onClick={()=>setAssetsPaused(value=>!value)}>{assetsPaused?"Resume asset list":"Pause asset list"}</button>
-      </div>
-      <div className="dashboard-asset-marquee">
-        <div className="dashboard-asset-track" style={assetsPaused?{animationPlayState:"paused"}:undefined}>
-          {[false,true].map(duplicate=><div className="dashboard-asset-group" aria-hidden={duplicate||undefined} key={duplicate?"duplicate":"primary"}>
-            {supportedAssets.map(asset=><div className="dashboard-asset" key={`${duplicate?"duplicate":"primary"}-${asset.kind}-${asset.symbol}`}>
-              <AssetLogo code={asset.symbol} url={asset.src} size={34}/>
-              <span><strong>{asset.symbol}</strong><small>{asset.kind}</small></span>
-            </div>)}
-          </div>)}
-        </div>
-      </div>
-    </div>
-
     <section className="dashboard-trade-chart" aria-labelledby="trade-chart-title">
       <header>
-        <div><span>LAST 14 DAYS · UTC</span><h2 id="trade-chart-title">Route activity</h2></div>
+        <div><span>LAST 14 DAYS · UTC</span><h2 id="trade-chart-title">Conversions</h2></div>
         <div className="dashboard-trade-metrics">
-          <span><small>Routes</small><strong>{tradeDataAvailable?chart.periodCount:"—"}</strong></span>
-          <span><small>Buy</small><strong>{tradeDataAvailable?chart.buyCount:"—"}</strong></span>
-          <span><small>Sell</small><strong>{tradeDataAvailable?chart.sellCount:"—"}</strong></span>
+          <span><small>Conversions</small><strong>{chartAvailable?chart.periodCount:"—"}</strong></span>
+          <span><small>Buy</small><strong>{chartAvailable?chart.buyCount:"—"}</strong></span>
+          <span><small>Sell</small><strong>{chartAvailable?chart.sellCount:"—"}</strong></span>
         </div>
       </header>
-      <div className="dashboard-chart-legend" aria-hidden="true"><span><i/>Buying crypto</span><span><i/>Selling crypto</span><b>Routes per day</b></div>
+      <div className="dashboard-chart-legend" aria-hidden="true"><span><i/>Buying crypto</span><span><i/>Selling crypto</span><b>Conversions per day</b></div>
       <div className="dashboard-chart-stage">
-        <svg viewBox={`0 0 ${chartWidth} 278`} role="img" aria-label={tradeDataAvailable?`${chart.buyCount} buy and ${chart.sellCount} sell routes in the loaded fourteen-day history. Daily counts in UTC.${partialData||historyLimited?" Counts may be incomplete.":""}${usesUpdatedDates?" Some routes use their latest update date.":""}`:"Route history is unavailable"}>
+        <svg viewBox={`0 0 ${chartWidth} 278`} role="img" aria-label={chartAvailable?`${chart.buyCount} buy and ${chart.sellCount} sell conversions in the fourteen-day history. Daily counts in UTC.${!summary&&(partialData||historyLimited)?" Counts may be incomplete.":""}${!summary&&usesUpdatedDates?" Some routes use their latest update date.":""}`:"Conversion history is unavailable"}>
           <defs><linearGradient id="buy-route-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0da6b6" stopOpacity=".22"/><stop offset="1" stopColor="#0da6b6" stopOpacity="0"/></linearGradient></defs>
           {[0,1,2,3,4].map(index=>{const y=chartTop+index*((chartBottom-chartTop)/4);return <g key={`horizontal-${index}`}><line className="dashboard-chart-gridline" x1={chartLeft} x2={chartRight} y1={y} y2={y}/><text className="dashboard-chart-date" x={chartLeft-10} y={y+4} textAnchor="end">{chart.maximum*(1-index/4)}</text></g>})}
           {chart.days.map((day,index)=>{const x=chartLeft+(index/(chart.days.length-1))*(chartRight-chartLeft);return <line className="dashboard-chart-gridline vertical" x1={x} x2={x} y1={chartTop} y2={chartBottom} key={day.key}/>})}
-          {tradeDataAvailable&&chart.periodCount>0&&<>
+          {chartAvailable&&chart.periodCount>0&&<>
             <path className="dashboard-chart-area" d={chart.buyArea}/>
             <path className="dashboard-chart-line buy" d={chart.buyPath}/>
             <path className="dashboard-chart-line sell" d={chart.sellPath}/>
           </>}
           {[0,4,9,13].map(index=>{const day=chart.days[index],x=chartLeft+(index/(chart.days.length-1))*(chartRight-chartLeft);return <text className="dashboard-chart-date" x={x} y="265" textAnchor={index===0?"start":index===13?"end":"middle"} key={`label-${day.key}`}>{utcChartLabel(day.date)}</text>})}
         </svg>
-        {!tradeDataAvailable?<div className="dashboard-chart-empty"><strong>History unavailable</strong><span>Try refreshing to reconnect.</span></div>:chart.periodCount===0?<div className="dashboard-chart-empty"><strong>{partialData||historyLimited?"No routes in loaded history":"No routes in this window"}</strong><span>{partialData||historyLimited?"Some history may be missing. Open Activity or refresh.":"Your first buy or sell will appear here."}</span></div>:null}
+        {!chartAvailable?<div className="dashboard-chart-empty"><strong>History unavailable</strong><span>Try refreshing to reconnect.</span></div>:chart.periodCount===0?<div className="dashboard-chart-empty"><strong>{!summary&&(partialData||historyLimited)?"No conversions in loaded history":"No conversions in this window"}</strong><span>{!summary&&(partialData||historyLimited)?"Some history may be missing. Open Activity or refresh.":"Your first buy or sell will appear here."}</span></div>:null}
       </div>
       <footer>
         <button type="button" className="dashboard-chart-refresh" disabled={refreshing} onClick={()=>startRefresh(()=>router.refresh())}><IconRefresh size={14} className={refreshing?"spin":undefined}/>{refreshing?"Refreshing…":"Refresh history"}</button>
@@ -221,7 +191,8 @@ export function DashboardOverview({trades,tradeDataAvailable,partialData=false,h
       {partialData?<p className="dashboard-history-notice" role="status">Some history could not be loaded. These counts may be incomplete.</p>:null}
       {historyLimited?<p className="dashboard-history-notice" role="status">Only recent history is loaded. Counts may be incomplete; open Activity for the full list.</p>:null}
       {usesUpdatedDates?<p className="dashboard-history-notice">Some routes provide only their latest update date. Those updates determine their chart day.</p>:null}
-      {tradeDataAvailable&&chart.periodCount>0?<details className="dashboard-chart-data"><summary>View daily counts</summary><table><caption>Routes per day (UTC)</caption><thead><tr><th scope="col">Date</th><th scope="col">Buy</th><th scope="col">Sell</th></tr></thead><tbody>{chart.days.map(day=><tr key={day.key}><th scope="row">{utcChartLabel(day.date)}</th><td>{day.buy}</td><td>{day.sell}</td></tr>)}</tbody></table></details>:null}
+      {summary&&summary.fundingRequests>0?<p className="dashboard-history-notice">{summary.fundingRequests} bank funding request{summary.fundingRequests===1?" is":"s are"} shown in activity and excluded from conversion counts.</p>:null}
+      {chartAvailable&&chart.periodCount>0?<details className="dashboard-chart-data"><summary>View daily counts</summary><table><caption>Conversions per day (UTC)</caption><thead><tr><th scope="col">Date</th><th scope="col">Buy</th><th scope="col">Sell</th></tr></thead><tbody>{chart.days.map(day=><tr key={day.key}><th scope="row">{utcChartLabel(day.date)}</th><td>{day.buy}</td><td>{day.sell}</td></tr>)}</tbody></table></details>:null}
     </section>
 
     {tradeDataAvailable&&recent.length>0?<section className="overview-recent" aria-labelledby="overview-recent-title">
@@ -241,13 +212,13 @@ export function DashboardOverview({trades,tradeDataAvailable,partialData=false,h
             <Link href={`/dashboard/activity/${encodeURIComponent(trade.id)}`} className="activity-item">
               <div className="activity-item-lead">
                 <span className="activity-direction">
-                  <CurrencyPairClip from={pair.from} to={pair.to} size="sm"/>
+                  {trade.direction==="BANK_DEBIT"?<IconBuildingBank size={26}/>:<CurrencyPairClip from={pair.from} to={pair.to} size="sm"/>}
                   {tradeDirectionLabel(trade.direction,trade.status)}
                 </span>
-                <span className={`activity-status ${orderStatusClass(trade.status)}`}>{formatOrderStatus(trade.status)}</span>
+                <span className={`activity-status ${orderStatusClass(trade.status)}`}>{formatOrderStatus(trade.status)}{trade.reviewRequired?" · review required":""}</span>
               </div>
               <div className="activity-item-amounts">
-                <span><small>Sent</small>{formatTradeAmount(trade.sourceAmount,trade.sourceAsset)}</span>
+                <span><small>{trade.direction==="BANK_DEBIT"?"Requested":"Sent"}</small>{formatTradeAmount(trade.sourceAmount,trade.sourceAsset)}</span>
                 <span><small>{destination.label}</small>{destination.value}</span>
               </div>
               <div className="activity-item-meta">

@@ -1,120 +1,64 @@
-import type {TradeItem} from "@/components/dashboard-route-copy";
+import {decimalAmount,formatTradeAmount,type TradeItem} from "@/components/dashboard-route-copy";
 
-export type FeeLine={key:string;label:string;amount:number;asset:string};
+export type FeeLine={key:string;label:string;amount:number|string|null;asset:string};
+type FeeTrade=Pick<TradeItem,"providerFeeAmount"|"totalFeeAmount"|"reportedFeeAmount"|"merchantFeeAmount"|"merchantFeeCurrency"|"feeCurrency"|"sourceAsset"|"destinationAsset"|"fees"|"feeModel"|"feesComplete">;
 
-export function asFeeNumber(value:number|string|null|undefined){
-  if(value==null||value==="")return null;
-  const number=typeof value==="number"?value:Number(value);
-  return Number.isFinite(number)?number:null;
+export function formatFeeAmount(line:FeeLine){
+  if(line.amount==null)return "Not reported";
+  return line.asset?formatTradeAmount(line.amount,line.asset):`${formatTradeAmount(line.amount)} (unit not reported)`;
+}
+function feeAmount(value:number|string|null|undefined){const decimal=decimalAmount(value);return decimal!==null&&!decimal.startsWith("-")?value??null:null;}
+function parts(value:number|string){const decimal=decimalAmount(value)!;const [integer,fraction=""]=decimal.replace(/^\+/,"").split(".");return {coefficient:BigInt(integer+fraction),scale:fraction.length};}
+function combine(values:Array<number|string>,subtract=false){
+  const parsed=values.map(parts),scale=Math.max(...parsed.map(value=>value.scale));
+  const coefficients=parsed.map(value=>value.coefficient*BigInt(10)**BigInt(scale-value.scale));
+  const sum=coefficients.reduce((total,value,index)=>subtract&&index>0?total-value:total+value,BigInt(0));
+  const digits=sum.toString().padStart(scale+1,"0");
+  return scale?`${digits.slice(0,-scale)}.${digits.slice(-scale)}`.replace(/\.?0+$/,"")||"0":digits;
+}
+function atMost(left:number|string,right:number|string){const values=[parts(left),parts(right)],scale=Math.max(...values.map(value=>value.scale));return values[0].coefficient*BigInt(10)**BigInt(scale-values[0].scale)<=values[1].coefficient*BigInt(10)**BigInt(scale-values[1].scale);}
+function feeLabel(type:string){
+  if(["PLATFORM","MERCHANT","STRIVEPAY"].includes(type))return "StrivePay fee";
+  if(["PROCESSING","PROVIDER","BAKKT"].includes(type))return "Processing fee";
+  if(["NETWORK","WITHDRAWAL","BLOCKCHAIN"].includes(type))return "Network fee";
+  if(["BANK","PAYOUT"].includes(type))return "Bank transfer fee";
+  if(["EXCHANGE","SWAP"].includes(type))return "Exchange fee";
+  return type?`${type.replaceAll("_"," ").toLowerCase().replace(/\b\w/g,letter=>letter.toUpperCase())} fee`:"Fee";
 }
 
-function money(value:number){
-  return Math.round(value*10000)/10000;
-}
-
-/**
- * Bakkt webhooks: `fees` (stored as providerFeeAmount) is the **total** charged.
- * `merchantFee` is StrivePay's share **inside** that total — do not add them.
- * Other routes (conversions/orders) keep additive fee components.
- */
-export function tradeFeeSummary(
-  trade:Pick<TradeItem,"providerFeeAmount"|"merchantFeeAmount"|"feeCurrency"|"sourceAsset"|"destinationAsset"|"fees">,
-  buy:boolean,
-):{lines:FeeLine[];total:FeeLine|null}{
+/** Only explicit fee units and fee-model metadata can establish a total. */
+export function tradeFeeSummary(trade:FeeTrade,_buy:boolean):{lines:FeeLine[];total:FeeLine|null}{
+  void _buy;
   const rows:FeeLine[]=[];
-  const seen=new Set<string>();
-  const fallback=trade.feeCurrency||(buy?trade.sourceAsset:trade.destinationAsset)||"";
-  const push=(key:string,label:string,amount:number,asset:string)=>{
-    if(amount<=0)return;
-    const code=asset.trim();
-    const token=`${label}:${amount}:${code}`;
-    if(seen.has(token))return;
-    seen.add(token);
-    rows.push({key,label,amount,asset:code});
-  };
-
-  const reportedTotal=asFeeNumber(trade.providerFeeAmount);
-  const merchant=asFeeNumber(trade.merchantFeeAmount);
-  const asset=(trade.feeCurrency||fallback||"").trim();
-
-  // Nested Bakkt model: merchantFee ⊆ fees
-  if(reportedTotal!=null&&merchant!=null&&merchant<=reportedTotal+1e-9&&asset){
-    const processing=money(reportedTotal-merchant);
-    push("merchant","StrivePay fee",merchant,asset);
-    push("provider","Processing fee",processing,asset);
-    appendExtraFees(trade,buy,reportedTotal,merchant,asset,push,seen);
-    return {
-      lines:rows,
-      total:{key:"total",label:"Total fees",amount:reportedTotal,asset},
-    };
+  const provider=feeAmount(trade.providerFeeAmount),merchant=feeAmount(trade.merchantFeeAmount);
+  const reportedTotal=feeAmount(trade.totalFeeAmount);
+  const providerAsset=trade.feeCurrency?.trim()??"",merchantAsset=trade.merchantFeeCurrency?.trim()??"";
+  const inclusive=trade.feeModel==="INCLUSIVE"&&reportedTotal!=null&&Boolean(providerAsset);
+  const nested=inclusive&&merchant!=null&&merchantAsset===providerAsset&&atMost(merchant,reportedTotal!);
+  if(nested){
+    rows.push({key:"merchant",label:"StrivePay fee",amount:merchant,asset:providerAsset});
+    rows.push({key:"provider",label:"Processing fee",amount:provider??combine([reportedTotal!,merchant!],true),asset:providerAsset});
+  }else{
+    if(trade.providerFeeAmount!=null)rows.push({key:"provider",label:"Processing fee",amount:provider,asset:providerAsset});
+    if(trade.merchantFeeAmount!=null)rows.push({key:"merchant",label:inclusive?"StrivePay share of reported fees":"StrivePay fee",amount:merchant,asset:merchantAsset});
+    if(inclusive&&!rows.length)rows.push({key:"reported-total",label:"Total fees",amount:reportedTotal,asset:providerAsset});
   }
-
-  // Additive model
-  if(reportedTotal!=null)push("provider","Processing fee",reportedTotal,asset||fallback);
-  if(merchant!=null)push("merchant","StrivePay fee",merchant,asset||fallback);
-  appendExtraFees(trade,buy,reportedTotal,merchant,asset||fallback,push,seen);
-
-  if(rows.length===0)return {lines:[],total:null};
-  if(rows.length===1)return {lines:rows,total:{key:"total",label:"Total fees",amount:rows[0].amount,asset:rows[0].asset}};
-  const shared=rows[0].asset;
-  if(!shared||!rows.every(line=>line.asset===shared))return {lines:rows,total:null};
-  const amount=money(rows.reduce((sum,line)=>sum+line.amount,0));
-  return {lines:rows,total:amount>0?{key:"total",label:"Total fees",amount,asset:shared}:null};
-}
-
-function appendExtraFees(
-  trade:Pick<TradeItem,"fees"|"feeCurrency">,
-  _buy:boolean,
-  reportedTotal:number|null,
-  merchant:number|null,
-  asset:string,
-  push:(key:string,label:string,amount:number,asset:string)=>void,
-  seen:Set<string>,
-){
+  if(trade.reportedFeeAmount!=null)rows.push({key:"reported",label:"Reported fee (total not confirmed)",amount:feeAmount(trade.reportedFeeAmount),asset:providerAsset});
   for(const [index,fee] of (trade.fees??[]).entries()){
-    const number=asFeeNumber(fee.amount);
-    if(number==null||number<=0)continue;
-    const type=(fee.feeType||"").toUpperCase();
-    if(reportedTotal!=null&&Math.abs(number-reportedTotal)<1e-9)continue;
-    if(merchant!=null&&Math.abs(number-merchant)<1e-9&&(type===""||type==="PLATFORM"||type==="MERCHANT"||type==="STRIVEPAY"))continue;
-    if(reportedTotal!=null&&merchant!=null&&Math.abs(number-money(reportedTotal-merchant))<1e-9)continue;
-    const label=type==="PLATFORM"||type==="MERCHANT"||type==="STRIVEPAY"
-      ?"StrivePay fee"
-      :type==="PROCESSING"||type==="PROVIDER"||type==="BAKKT"
-        ?"Processing fee"
-        :type==="NETWORK"||type==="WITHDRAWAL"||type==="BLOCKCHAIN"
-          ?"Network fee"
-          :type==="BANK"||type==="PAYOUT"
-            ?"Bank transfer fee"
-            :type==="EXCHANGE"||type==="SWAP"
-              ?"Exchange fee"
-          :(fee.feeType||"Fee").replaceAll("_"," ").toLowerCase().replace(/\b\w/g,letter=>letter.toUpperCase());
-    const pretty=label.includes("Fee")||label.includes("fee")?label:`${label} fee`;
-    const code=(fee.assetCode||trade.feeCurrency||asset||"").trim();
-    const token=`${pretty}:${number}:${code}`;
-    if(seen.has(token))continue;
-    push(`fee-${index}`,pretty,number,code);
+    const status=fee.status?.toUpperCase();
+    if(status&&["VOID","VOIDED","CANCELLED","REVERSED","REFUNDED"].includes(status))continue;
+    const label=feeLabel((fee.feeType??"").toUpperCase());
+    const quoted=status&&["QUOTED","ESTIMATED","PENDING","ACCRUED"].includes(status);
+    rows.push({key:`fee-${index}`,label:quoted?`${label} (${status!.toLowerCase()})`:label,amount:feeAmount(fee.amount),asset:(fee.asset??fee.assetCode??"").trim()});
   }
+  // Other fee components may use another asset or be outside the reported total.
+  if(inclusive&&trade.reportedFeeAmount==null&&!(trade.fees?.length)&&trade.feesComplete===true)return {lines:rows,total:{key:"total",label:"Total fees",amount:reportedTotal,asset:providerAsset}};
+  if(trade.feeModel==="ADDITIVE"&&trade.reportedFeeAmount==null&&trade.feesComplete===true)return {lines:rows,total:totalFeeLine(rows)};
+  return {lines:rows,total:null};
 }
-
-/** @deprecated Prefer tradeFeeSummary — kept for call sites that only need lines. */
-export function tradeFeeLines(
-  trade:Pick<TradeItem,"providerFeeAmount"|"merchantFeeAmount"|"feeCurrency"|"sourceAsset"|"destinationAsset"|"fees">,
-  buy:boolean,
-){
-  return tradeFeeSummary(trade,buy).lines;
-}
-
-export function totalFeeLine(
-  lines:FeeLine[],
-  trade?:Pick<TradeItem,"providerFeeAmount"|"merchantFeeAmount"|"feeCurrency"|"sourceAsset"|"destinationAsset">,
-  buy=true,
-):FeeLine|null{
+export function tradeFeeLines(trade:FeeTrade,buy:boolean){return tradeFeeSummary(trade,buy).lines;}
+export function totalFeeLine(lines:FeeLine[],trade?:FeeTrade,buy=true):FeeLine|null{
   if(trade)return tradeFeeSummary(trade,buy).total;
-  if(lines.length===0)return null;
-  if(lines.length===1)return {key:"total",label:"Total fees",amount:lines[0].amount,asset:lines[0].asset};
-  const asset=lines[0].asset;
-  if(!asset||!lines.every(line=>line.asset===asset))return null;
-  const amount=money(lines.reduce((sum,line)=>sum+line.amount,0));
-  return amount>0?{key:"total",label:"Total fees",amount,asset}:null;
+  if(lines.length<2||!lines[0].asset||!lines.every(line=>line.asset===lines[0].asset&&line.amount!=null&&!/\((quoted|estimated|pending|accrued)\)/i.test(line.label)))return null;
+  return {key:"total",label:"Total fees",amount:combine(lines.map(line=>line.amount!)),asset:lines[0].asset};
 }

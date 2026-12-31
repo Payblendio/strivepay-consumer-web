@@ -36,7 +36,7 @@ describe("landing coverage selector", () => {
     fireEvent.keyDown(search(), {key: "Enter"});
 
     expect(screen.getByRole("heading", {level: 3, name: "Italy"})).toBeInTheDocument();
-    expect(screen.getByText("Bank pay-in").nextElementSibling).toHaveTextContent("EUR · GBP");
+    expect(screen.getByText("Bank pay-in").nextElementSibling).toHaveTextContent("EUR");
     expect(screen.getByText("Bank payout").nextElementSibling).toHaveTextContent("By destination");
     expect(search()).toHaveValue("");
     expect(search()).toHaveAttribute("aria-expanded", "false");

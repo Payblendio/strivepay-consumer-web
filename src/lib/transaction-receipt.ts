@@ -6,23 +6,14 @@ import {
   isBuyDirection,
   orderStatusClass,
   receivedAmount,
+  decimalAmount,
 } from "@/components/dashboard-route-copy";
-import {tradeFeeSummary} from "@/lib/trade-fees";
+import {formatFeeAmount,tradeFeeSummary} from "@/lib/trade-fees";
 
 type ReceiptRow=[string,string];
 
-function asNumber(value:number|string|null|undefined){
-  if(value==null||value==="")return null;
-  const number=typeof value==="number"?value:Number(value);
-  return Number.isFinite(number)?number:null;
-}
-
 function derivedExchangeRate(trade:TradeItem){
-  if(trade.exchangeRate!=null&&trade.exchangeRate!=="")return String(trade.exchangeRate);
-  const sent=asNumber(trade.sourceAmount);
-  const got=asNumber(receivedAmount(trade));
-  if(sent==null||got==null||sent===0)return null;
-  return (got/sent).toLocaleString(undefined,{maximumFractionDigits:8});
+  return decimalAmount(trade.exchangeRate);
 }
 
 function push(rows:ReceiptRow[],label:string,value:string|null|undefined){
@@ -36,15 +27,23 @@ function receiptRows(trade:TradeItem,timeline:TimelineEvent[]):ReceiptRow[]{
   const exchangeRate=derivedExchangeRate(trade);
   const network=(buy?trade.destinationNetwork:trade.sourceNetwork)?.replaceAll("_"," ");
   const rows:ReceiptRow[]=[];
-  push(rows,"Type",buy?"Buy":"Sell");
+  const bankFunding=trade.direction==="BANK_DEBIT";
+  push(rows,"Type",bankFunding?"Bank funding request":buy?"Buy":"Sell");
   push(rows,"Status",formatOrderStatus(trade.status));
-  push(rows,"Sent",formatTradeAmount(trade.sourceAmount,trade.sourceAsset));
+  push(rows,bankFunding?"Requested":"Sent",formatTradeAmount(trade.sourceAmount,trade.sourceAsset));
   push(rows,"Received",formatTradeAmount(received,trade.destinationAsset));
-  const quoted=asNumber(trade.quotedDestinationAmount);
-  const delivered=asNumber(received);
-  if(quoted!=null&&(delivered==null||quoted!==delivered))push(rows,"Quoted",formatTradeAmount(trade.quotedDestinationAmount,trade.destinationAsset));
-  for(const fee of tradeFeeSummary(trade,buy).lines)push(rows,fee.label,formatTradeAmount(fee.amount,fee.asset));
-  if(exchangeRate)push(rows,"Exchange rate",`1 ${trade.sourceAsset} = ${exchangeRate} ${trade.destinationAsset}`);
+  const quoted=decimalAmount(trade.quotedDestinationAmount);
+  const delivered=decimalAmount(received);
+  if(quoted!=null&&(delivered==null||formatTradeAmount(quoted)!==formatTradeAmount(delivered)))push(rows,"Quoted",formatTradeAmount(trade.quotedDestinationAmount,trade.destinationAsset));
+  if(bankFunding){push(rows,"Settlement","Not yet reported");push(rows,"Bank",trade.fundingBankName);push(rows,"Account",trade.fundingAccountMask);}
+  push(rows,"Note",trade.note);
+  push(rows,"Fee rounding",trade.feeAdjustmentNote);
+  const fees=tradeFeeSummary(trade,buy);
+  for(const fee of fees.lines)push(rows,fee.label,formatFeeAmount(fee));
+  if(fees.total&&fees.lines.length>1)push(rows,fees.total.label,formatFeeAmount(fees.total));
+  if(!fees.total&&fees.lines.length)push(rows,"Total fees","Not confirmed");
+  if(trade.reviewRequired)push(rows,"Review","Requires review");
+  if(exchangeRate)push(rows,received!=null?"Exchange rate":"Quoted exchange rate",`1 ${trade.sourceAsset} = ${exchangeRate} ${trade.destinationAsset}`);
   push(rows,"Network",network||undefined);
   if(trade.bridgeAsset)push(rows,"Bridge",`${trade.bridgeAsset}${trade.bridgeNetwork?` · ${trade.bridgeNetwork.replaceAll("_"," ")}`:""}`);
   push(rows,"Beneficiary",trade.beneficiaryName||trade.beneficiaryAccountName||trade.payoutAccountName||undefined);
@@ -190,13 +189,13 @@ export async function downloadTransactionReceipt(trade:TradeItem,timeline:Timeli
   doc.setTextColor(...navy);
   doc.setFontSize(18);
   doc.setFont("helvetica","bold");
-  doc.text(buy?"Buy receipt":"Sell receipt",14,43);
+  doc.text(trade.direction==="BANK_DEBIT"?"Bank funding request":buy?"Buy receipt":"Sell receipt",14,43);
 
   doc.setFont("helvetica","normal");
   doc.setFontSize(9);
   doc.setTextColor(...muted);
   const summary=[
-    `${trade.sourceAsset||"Not specified"} to ${trade.destinationAsset||"Not specified"}`,
+    trade.direction==="BANK_DEBIT"?`${trade.sourceAsset} bank debit request`:`${trade.sourceAsset||"Not specified"} to ${trade.destinationAsset||"Not specified"}`,
     formatOrderStatus(trade.status),
     formatTradeAmount(trade.sourceAmount,trade.sourceAsset),
     receivedAmount(trade)!=null?`${formatTradeAmount(receivedAmount(trade),trade.destinationAsset)} received`:null,

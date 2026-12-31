@@ -3,7 +3,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {backend,responseBody} from "@/lib/backend";
 import {secureCookies} from "@/lib/cookie-secure";
 import {hasValidRequestOrigin} from "@/lib/request-origin";
-import {ACCOUNT_SCOPE_COOKIE,ACCOUNT_SCOPE_HEADER,parseAccountScope} from "@/lib/account-scope";
+import {ACCOUNT_SCOPE_COOKIE,ACCOUNT_SCOPE_HEADER,BUSINESS_ORGANIZATION_COOKIE,BUSINESS_ORGANIZATION_HEADER,parseBusinessOrganization,parseAccountScope} from "@/lib/account-scope";
 
 function verificationCookie(response:NextResponse,sessionId:string,expiresAt?:string|null){
   const seconds=expiresAt?Math.max(1,Math.floor((new Date(expiresAt).getTime()-Date.now())/1000)):14400;
@@ -11,9 +11,7 @@ function verificationCookie(response:NextResponse,sessionId:string,expiresAt?:st
 }
 
 function accountScopeHeader(request:NextRequest,jar:Awaited<ReturnType<typeof cookies>>){
-  return parseAccountScope(request.headers.get(ACCOUNT_SCOPE_HEADER))
-    ??parseAccountScope(jar.get(ACCOUNT_SCOPE_COOKIE)?.value)
-    ??null;
+  return request.headers.get(ACCOUNT_SCOPE_HEADER)??parseAccountScope(jar.get(ACCOUNT_SCOPE_COOKIE)?.value);
 }
 
 const ROUTES=new Map<string,Set<string>>([
@@ -67,6 +65,10 @@ export async function forwardOnboarding(request:NextRequest,path:string[]=[]){
   if(verification)headers["X-StrivePay-Verification-Session"]=verification;
   const scope=accountScopeHeader(request,jar);
   if(scope)headers[ACCOUNT_SCOPE_HEADER]=scope;
+  if(scope==="BUSINESS"){
+    const organization=request.headers.get(BUSINESS_ORGANIZATION_HEADER)??parseBusinessOrganization(jar.get(BUSINESS_ORGANIZATION_COOKIE)?.value);
+    if(organization)headers[BUSINESS_ORGANIZATION_HEADER]=organization;
+  }
   const idempotency=request.headers.get("idempotency-key");
   if(idempotency)headers["Idempotency-Key"]=idempotency;
   let body:string|undefined;
@@ -112,5 +114,14 @@ export async function forwardOnboarding(request:NextRequest,path:string[]=[]){
     return response;
   }
   if(route==="business/profile"&&request.method==="GET"&&data===null)return NextResponse.json(null,{status:upstream.status});
+  if(route==="business/profile"&&request.method==="POST"&&upstream.ok&&data&&typeof data==="object"){
+    const organization=parseBusinessOrganization((data as {organizationId?:string}).organizationId);
+    if(!organization)return NextResponse.json({title:"The new company workspace could not be selected"},{status:502});
+    const response=NextResponse.json(data,{status:upstream.status,headers:{"Cache-Control":"no-store"}});
+    response.cookies.set(ACCOUNT_SCOPE_COOKIE,"BUSINESS",{httpOnly:false,secure:secureCookies(),sameSite:"lax",path:"/",maxAge:2592000});
+    response.cookies.set(BUSINESS_ORGANIZATION_COOKIE,organization,{httpOnly:false,secure:secureCookies(),sameSite:"lax",path:"/",maxAge:2592000});
+    response.cookies.set("sp_verification_session","",{expires:new Date(0),path:"/api"});
+    return response;
+  }
   return NextResponse.json(data??{},{status:upstream.status});
 }

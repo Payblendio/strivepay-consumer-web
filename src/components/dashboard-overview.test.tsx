@@ -19,7 +19,7 @@ describe("dashboard overview",()=>{
     render(<DashboardOverview trades={[{...base,createdAt:"2020-01-01",dateBasis:"updated"}]} tradeDataAvailable historyLimited/>);
     expect(screen.getByRole("status")).toHaveTextContent("Only recent history is loaded");
     expect(screen.getByText(/Some routes provide only their latest update date/)).toBeInTheDocument();
-    expect(screen.getByText("No routes in loaded history")).toBeInTheDocument();
+    expect(screen.getByText("No conversions in loaded history")).toBeInTheDocument();
     expect(screen.queryByText("Your first buy or sell will appear here.")).not.toBeInTheDocument();
     expect(screen.getByRole("img",{name:/Counts may be incomplete/})).toHaveAttribute("aria-label",expect.stringContaining("latest update date"));
     expect(screen.getByText(/^Updated ·/)).toBeInTheDocument();
@@ -39,13 +39,23 @@ describe("dashboard overview",()=>{
     fireEvent.click(screen.getByRole("button",{name:"Refresh history"}));
     expect(refresh).toHaveBeenCalledOnce();
   });
-  it("lets users pause decorative motion and distinguishes expected amounts",()=>{
+  it("keeps expected amounts distinct and removes the redundant moving asset rail",()=>{
     render(<DashboardOverview trades={[{...base,quotedDestinationAmount:110}]} tradeDataAvailable partialData/>);
-    fireEvent.click(screen.getByRole("button",{name:"Pause asset list"}));
-    expect(screen.getByRole("button",{name:"Resume asset list"})).toHaveAttribute("aria-pressed","true");
+    expect(screen.queryByRole("button",{name:"Pause asset list"})).not.toBeInTheDocument();
     const transactions=within(screen.getByRole("region",{name:"Transactions"}));
     expect(transactions.getByText("Expected")).toBeInTheDocument();
     expect(transactions.queryByText("Received")).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent("may be incomplete");
+  });
+  it("uses full-history summary counts independently of the recent feed page",()=>{
+    const summary={generatedAt:"2026-09-06T12:00:00Z",days:14,timezone:"UTC" as const,total:301,fundingRequests:1,daily:Array.from({length:14},(_,index)=>({day:new Date(Date.UTC(2026,7,24+index)).toISOString().slice(0,10),buy:index===13?200:0,sell:index===13?101:0,fundingRequests:index===13?1:0}))};
+    render(<DashboardOverview trades={[base]} tradeDataAvailable summary={summary}/>);
+    expect(screen.getByRole("img",{name:/200 buy and 101 sell/})).toBeInTheDocument();
+    expect(screen.getByText("301")).toBeInTheDocument();
+    expect(screen.getByText(/1 bank funding request is shown in activity and excluded/)).toBeInTheDocument();
+  });
+  it("does not replace a failed aggregate summary with incomplete recent-page counts",()=>{
+    render(<DashboardOverview trades={[base]} tradeDataAvailable summary={null}/>);
+    expect(screen.getByText("History unavailable")).toBeInTheDocument();expect(screen.getAllByText("—")).toHaveLength(3);
   });
 });

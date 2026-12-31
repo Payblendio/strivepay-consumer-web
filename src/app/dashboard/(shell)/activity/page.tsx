@@ -1,44 +1,9 @@
 import {ActivityPage} from "@/components/activity-page";
 import {TransactionRealtimeRefresh} from "@/components/transaction-realtime-refresh";
-import {type TradeItem} from "@/components/dashboard-route-copy";
+import {activityFeedTrade,validActivityFeed,type ActivityFeed} from "@/lib/activity-feed";
 import {accountScopeHeaders,backendJson,requireDashboardCustomer,resolveDashboardAccountScope} from "@/lib/dashboard-access";
 
 type Search={page?:string;size?:string;direction?:string;status?:string};
-
-type ActivityFeedItem={
-  id:string;
-  kind?:string;
-  direction?:string;
-  status:string;
-  sourceAsset?:string|null;
-  sourceAmount?:number|string|null;
-  destinationAsset?:string|null;
-  destinationAmount?:number|string|null;
-  createdAt:string;
-};
-
-type ActivityFeed={
-  page:number;
-  size:number;
-  total:number;
-  items:ActivityFeedItem[];
-  statuses?:string[];
-};
-
-function asTrade(item:ActivityFeedItem):TradeItem{
-  const direction=item.direction==="NGN_TO_CRYPTO"?"FIAT_TO_CRYPTO":item.direction==="CRYPTO_TO_NGN"?"CRYPTO_TO_FIAT":item.direction;
-  return {
-    id:item.id,
-    status:item.status,
-    createdAt:item.createdAt,
-    direction,
-    sourceAsset:item.sourceAsset??undefined,
-    sourceAmount:item.sourceAmount??undefined,
-    destinationAsset:item.destinationAsset??undefined,
-    deliveredAmount:item.destinationAmount??undefined,
-    activityKind:item.kind==="ORDER"?"ORDER":"DIRECT",
-  };
-}
 
 function clampPage(value:string|undefined){
   const number=Number(value??"0");
@@ -71,7 +36,8 @@ export default async function ActivityDashboardPage({searchParams}:{searchParams
     ...(status!=="ALL"?{status}:{}),
   });
   const feed=await backendJson<ActivityFeed>(token,`/v1/activity?${query.toString()}`,accountScopeHeaders(scope));
-  const items=Array.isArray(feed.value?.items)?feed.value.items.map(asTrade):[];
+  const available=feed.ok&&validActivityFeed(feed.value);
+  const items=available?feed.value!.items.map(activityFeedTrade):[];
   const total=typeof feed.value?.total==="number"?feed.value.total:0;
   const resolvedPage=typeof feed.value?.page==="number"?feed.value.page:page;
   const resolvedSize=typeof feed.value?.size==="number"?feed.value.size:size;
@@ -79,7 +45,7 @@ export default async function ActivityDashboardPage({searchParams}:{searchParams
 
   return <><TransactionRealtimeRefresh scope={scope}/><ActivityPage
     trades={items}
-    tradeDataAvailable={feed.ok}
+    tradeDataAvailable={available}
     loadStatus={feed.status}
     page={resolvedPage}
     size={resolvedSize}
